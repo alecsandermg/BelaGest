@@ -27,6 +27,8 @@ public class PasswordConfig {
                 .requestMatchers(
                     HttpMethod.POST, "/api/usuarios"
                 ).permitAll()
+                // Complementar: evita que despachos de erro do container virem 403
+                .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated()
             );
 
