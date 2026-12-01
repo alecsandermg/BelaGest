@@ -3,11 +3,9 @@ package com.belagest.BelaGest.usuario;
 
 import java.util.Locale;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UsuarioService {
@@ -34,10 +32,8 @@ public class UsuarioService {
         String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
 
         if (usuarioRepository.existsByEmail(emailNormalizado)) {
-        	throw new ResponseStatusException(
-        		    HttpStatus.CONFLICT,
-        		    "Este e-mail já está cadastrado."
-        		);
+            throw new EmailJaCadastradoException();
+        }
 
         Usuario usuario = new Usuario();
 
