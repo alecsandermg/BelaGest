@@ -1,11 +1,11 @@
-<<<<<<< HEAD
-
 # Maven
 target/
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
 release.properties
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
 
 # Java
 *.class
@@ -13,23 +13,63 @@ release.properties
 *.war
 *.ear
 hs_err_pid*
+replay_pid*
 
-# Eclipse
-.metadata/
-.recommenders/
-.sts4-cache/
-.factorypath
+# Build de outras ferramentas
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+!**/src/main/**/target/
+!**/src/test/**/target/
 
-# IntelliJ IDEA
-.idea/
-*.iml
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
 
-# VS Code
-.vscode/
+# Configurações locais que podem conter credenciais
+# (application-dev/test/prod.properties NÃO contêm segredos e são versionados)
+application-local.properties
+application-local.yml
+application-local.yaml
+application-*-local.properties
+application-secret*.properties
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
 
 # Logs
 *.log
 logs/
+
+# Eclipse / STS
+.metadata/
+.recommenders/
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# VS Code
+.vscode/
 
 # Sistema operacional
 .DS_Store
@@ -41,47 +81,3 @@ Desktop.ini
 *.bak
 *~
 *.swp
-
-# Variáveis de ambiente e credenciais
-.env
-.env.*
-!.env.example
-
-# Configurações locais com credenciais
-application-local.properties
-application-prod.properties
-=======
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
-
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
->>>>>>> origin/master

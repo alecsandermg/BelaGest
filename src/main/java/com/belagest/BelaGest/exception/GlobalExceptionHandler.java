@@ -23,6 +23,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.belagest.BelaGest.auth.CredenciaisInvalidasException;
 import com.belagest.BelaGest.exception.ApiErrorResponse.CampoErro;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 
@@ -100,6 +101,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                         : mensagemPadrao(statusCode);
 
         return resposta(statusCode, headers, mensagem, null, caminho(request));
+    }
+
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<Object> handleCredenciaisInvalidas(
+            CredenciaisInvalidasException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.UNAUTHORIZED,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
     }
 
     @ExceptionHandler(EmailJaCadastradoException.class)
