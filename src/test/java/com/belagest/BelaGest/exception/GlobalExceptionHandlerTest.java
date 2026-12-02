@@ -1,0 +1,223 @@
+package com.belagest.BelaGest.exception;
+
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.sql.SQLException;
+
+import org.hibernate.exception.ConstraintViolationException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
+import com.belagest.BelaGest.usuario.dto.UsuarioCadastroDTO;
+
+import jakarta.validation.Valid;
+
+class GlobalExceptionHandlerTest {
+
+	private static final String HASH_SENSIVEL = "$2a$10$hashSensivelDoUsuarioNaoPodeVazar";
+
+	@RestController
+	@RequestMapping("/teste")
+	static class ControllerFake {
+
+		@PostMapping("/validacao")
+		void validar(@Valid @RequestBody UsuarioCadastroDTO dados) {
+		}
+
+		@GetMapping("/email-existente")
+		void emailExistente() {
+			throw new EmailJaCadastradoException();
+		}
+
+		@GetMapping("/integridade-email-hibernate")
+		void integridadeEmailHibernate() {
+			SQLException sql = new SQLException("detalhe interno", "23505");
+			throw new DataIntegrityViolationException("could not execute statement",
+					new ConstraintViolationException("detalhe interno", sql, "uk_usuario_email"));
+		}
+
+		@GetMapping("/integridade-email-sql")
+		void integridadeEmailSql() {
+			SQLException sql = new SQLException(
+					"ERROR: duplicate key value violates unique constraint \"usuario_email_key\"",
+					"23505");
+			throw new DataIntegrityViolationException("could not execute statement", sql);
+		}
+
+		@GetMapping("/integridade-outra")
+		void integridadeOutra() {
+			SQLException sql = new SQLException(
+					"ERROR: null value in column \"senha_hash\" Detail: Failing row contains ("
+							+ HASH_SENSIVEL + ")",
+					"23502");
+			throw new DataIntegrityViolationException(
+					"could not execute statement [" + HASH_SENSIVEL + "]", sql);
+		}
+
+		@GetMapping("/inesperado")
+		void inesperado() {
+			throw new IllegalStateException("falha interna com senha=" + HASH_SENSIVEL);
+		}
+	}
+
+	private MockMvc mockMvc;
+
+	@BeforeEach
+	void setUp() {
+		mockMvc = MockMvcBuilders.standaloneSetup(new ControllerFake())
+				.setControllerAdvice(new GlobalExceptionHandler())
+				.build();
+	}
+
+	private ResultActions executar(RequestBuilder request) throws Exception {
+		return mockMvc.perform(request);
+	}
+
+	private void verificarFormato(ResultActions result, int status, String error, String path)
+			throws Exception {
+		result.andExpect(status().is(status))
+				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+				.andExpect(jsonPath("$.timestamp", notNullValue()))
+				.andExpect(jsonPath("$.status").value(status))
+				.andExpect(jsonPath("$.error").value(error))
+				.andExpect(jsonPath("$.message", notNullValue()))
+				.andExpect(jsonPath("$.path").value(path));
+	}
+
+	private void verificarSemInformacoesSensiveis(ResultActions result) throws Exception {
+		result.andExpect(content().string(not(containsString(HASH_SENSIVEL))))
+				.andExpect(content().string(not(containsString("$2a$"))))
+				.andExpect(content().string(not(containsString("senha_hash"))))
+				.andExpect(content().string(not(containsString("Exception"))))
+				.andExpect(content().string(not(containsString("org.springframework"))))
+				.andExpect(content().string(not(containsString("org.hibernate"))))
+				.andExpect(content().string(not(containsString("java.sql"))))
+				.andExpect(content().string(not(containsString("stackTrace"))))
+				.andExpect(content().string(not(containsString("SQL"))));
+	}
+
+	@Test
+	void argumentoInvalidoRetorna400ComErrosPorCampo() throws Exception {
+		ResultActions result = executar(post("/teste/validacao")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nome\":\"\",\"email\":\"invalido\",\"senha\":\"1234567\"}"));
+
+		verificarFormato(result, 400, "Bad Request", "/teste/validacao");
+		result.andExpect(jsonPath("$.errors", hasSize(3)))
+				.andExpect(jsonPath("$.errors[*].field")
+						.value(containsInAnyOrder("nome", "email", "senha")))
+				.andExpect(jsonPath("$.errors[0].message", notNullValue()))
+				// o valor rejeitado não deve ser devolvido
+				.andExpect(content().string(not(containsString("1234567"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void jsonMalformadoRetorna400() throws Exception {
+		ResultActions result = executar(post("/teste/validacao")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"nome\": \"Maria\", \"senha\": \"segredo-do-usuario\""));
+
+		verificarFormato(result, 400, "Bad Request", "/teste/validacao");
+		result.andExpect(jsonPath("$.errors").doesNotExist())
+				.andExpect(content().string(not(containsString("segredo-do-usuario"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void emailJaCadastradoRetorna409() throws Exception {
+		ResultActions result = executar(get("/teste/email-existente"));
+
+		verificarFormato(result, 409, "Conflict", "/teste/email-existente");
+		result.andExpect(jsonPath("$.message").value("Este e-mail já está cadastrado."))
+				.andExpect(jsonPath("$.errors").doesNotExist());
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void violacaoDaConstraintDeEmailViaHibernateRetorna409() throws Exception {
+		ResultActions result = executar(get("/teste/integridade-email-hibernate"));
+
+		verificarFormato(result, 409, "Conflict", "/teste/integridade-email-hibernate");
+		result.andExpect(jsonPath("$.message").value("Este e-mail já está cadastrado."))
+				.andExpect(content().string(not(containsString("uk_usuario_email"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void violacaoDaConstraintDeEmailViaSqlStateRetorna409() throws Exception {
+		ResultActions result = executar(get("/teste/integridade-email-sql"));
+
+		verificarFormato(result, 409, "Conflict", "/teste/integridade-email-sql");
+		result.andExpect(content().string(not(containsString("usuario_email_key"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void outraViolacaoDeIntegridadeRetorna400SemDetalhesDoBanco() throws Exception {
+		ResultActions result = executar(get("/teste/integridade-outra"));
+
+		verificarFormato(result, 400, "Bad Request", "/teste/integridade-outra");
+		result.andExpect(jsonPath("$.message")
+				.value("Os dados informados violam uma restrição de integridade."));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void excecaoInesperadaRetorna500SemDetalhesInternos() throws Exception {
+		ResultActions result = executar(get("/teste/inesperado"));
+
+		verificarFormato(result, 500, "Internal Server Error", "/teste/inesperado");
+		result.andExpect(jsonPath("$.message").value("Erro interno do servidor."))
+				.andExpect(content().string(not(containsString("falha interna"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void recursoInexistenteContinuaRetornando404() throws Exception {
+		ResultActions result = executar(get("/teste/nao-existe"));
+
+		verificarFormato(result, 404, "Not Found", "/teste/nao-existe");
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void metodoNaoSuportadoContinuaRetornando405() throws Exception {
+		ResultActions result = executar(get("/teste/validacao"));
+
+		verificarFormato(result, 405, "Method Not Allowed", "/teste/validacao");
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void tipoDeConteudoNaoSuportadoContinuaRetornando415() throws Exception {
+		ResultActions result = executar(post("/teste/validacao")
+				.contentType(MediaType.TEXT_PLAIN)
+				.content("texto"));
+
+		verificarFormato(result, 415, "Unsupported Media Type", "/teste/validacao");
+		verificarSemInformacoesSensiveis(result);
+	}
+
+}

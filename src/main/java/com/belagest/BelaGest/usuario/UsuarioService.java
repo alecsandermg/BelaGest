@@ -1,8 +1,6 @@
 
 package com.belagest.BelaGest.usuario;
 
-import java.util.Locale;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +27,7 @@ public class UsuarioService {
             String telefone,
             String nomeNegocio) {
 
-        String emailNormalizado = email.trim().toLowerCase(Locale.ROOT);
+        String emailNormalizado = EmailNormalizador.normalizar(email);
 
         if (usuarioRepository.existsByEmail(emailNormalizado)) {
             throw new EmailJaCadastradoException();
