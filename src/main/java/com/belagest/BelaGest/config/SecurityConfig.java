@@ -30,6 +30,7 @@ public class SecurityConfig {
         http
             // Sem cookies de sessão: a autenticação usa somente o header Authorization
             .csrf(AbstractHttpConfigurer::disable)
+            .cors(Customizer.withDefaults())
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .httpBasic(AbstractHttpConfigurer::disable)

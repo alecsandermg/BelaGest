@@ -23,7 +23,11 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.belagest.BelaGest.anamnese.AnamneseInvalidaException;
+import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
 import com.belagest.BelaGest.auth.CredenciaisInvalidasException;
+import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
+import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.exception.ApiErrorResponse.CampoErro;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 
@@ -123,6 +127,58 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         return resposta(
                 HttpStatus.CONFLICT,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(ClienteNaoEncontradoException.class)
+    public ResponseEntity<Object> handleClienteNaoEncontrado(
+            ClienteNaoEncontradoException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.NOT_FOUND,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(ClienteComAnamneseException.class)
+    public ResponseEntity<Object> handleClienteComAnamnese(
+            ClienteComAnamneseException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.CONFLICT,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(AnamneseNaoEncontradaException.class)
+    public ResponseEntity<Object> handleAnamneseNaoEncontrada(
+            AnamneseNaoEncontradaException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.NOT_FOUND,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(AnamneseInvalidaException.class)
+    public ResponseEntity<Object> handleAnamneseInvalida(
+            AnamneseInvalidaException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.BAD_REQUEST,
                 null,
                 ex.getMessage(),
                 null,

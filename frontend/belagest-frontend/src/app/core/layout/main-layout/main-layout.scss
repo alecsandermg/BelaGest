@@ -1,0 +1,169 @@
+$desktop: 1024px;
+
+:host {
+  display: block;
+}
+
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: var(--space-4);
+  z-index: 30;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+
+  &:focus {
+    top: var(--space-3);
+  }
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.layout__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgba(57, 51, 49, 0.4);
+
+  @media (min-width: $desktop) {
+    display: none;
+  }
+}
+
+// Below $desktop the sidebar is an off-canvas drawer. visibility:hidden keeps
+// its links out of the tab order and accessibility tree while closed.
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: min(18rem, 85vw);
+  padding: var(--space-6) var(--space-4);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-lg);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
+
+  &--open {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  @media (min-width: $desktop) {
+    width: 16rem;
+    box-shadow: none;
+    transform: none;
+    visibility: visible;
+  }
+}
+
+.sidebar__brand {
+  margin: 0 var(--space-3) var(--space-6);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-action-strong);
+}
+
+.sidebar__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sidebar__link {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  &--active,
+  &--active:hover {
+    background: var(--color-bg-secondary);
+    box-shadow: inset 3px 0 0 var(--color-accent);
+    font-weight: 600;
+  }
+}
+
+.layout__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  @media (min-width: $desktop) {
+    margin-left: 16rem;
+  }
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.header__title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.header__menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+
+  @media (min-width: $desktop) {
+    display: none;
+  }
+}
+
+.content {
+  flex: 1;
+  padding: var(--space-5);
+
+  @media (min-width: $desktop) {
+    padding: var(--space-6);
+  }
+
+  &:focus {
+    outline: none;
+  }
+}

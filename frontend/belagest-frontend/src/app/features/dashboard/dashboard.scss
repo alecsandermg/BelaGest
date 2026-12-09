@@ -1,0 +1,134 @@
+:host {
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.welcome {
+  margin-bottom: var(--space-6);
+
+  h2 {
+    margin-bottom: var(--space-1);
+  }
+}
+
+.welcome__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.kpis {
+  margin-bottom: var(--space-6);
+}
+
+.kpis__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kpi,
+.card {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-top: 3px solid var(--color-bg-secondary);
+}
+
+.kpi__label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.kpi__value {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h2);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+  color: var(--color-action-strong);
+}
+
+.panels {
+  display: grid;
+  gap: var(--space-5);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+}
+
+.card {
+  padding: var(--space-5);
+}
+
+.card__title {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.empty__icon {
+  margin-bottom: var(--space-3);
+  color: var(--color-accent);
+}
+
+.empty__title {
+  margin: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.empty__text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.actions__link {
+  width: 100%;
+  text-align: center;
+}
