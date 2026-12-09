@@ -1,0 +1,90 @@
+<main class="login">
+  <section class="login__brand">
+    <div class="login__brand-content">
+      <p class="login__logo">BelaGest</p>
+      <span class="login__rule" aria-hidden="true"></span>
+      <p class="login__tagline">Gestão elegante para quem cuida da beleza com excelência.</p>
+    </div>
+    <div class="login__art" aria-hidden="true">
+      <span class="login__art-arch"></span>
+      <span class="login__art-orb"></span>
+      <span class="login__art-petal"></span>
+    </div>
+  </section>
+
+  <section class="login__panel">
+    <form class="login__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <p class="login__logo login__logo--compact">BelaGest</p>
+      <h1>Entrar</h1>
+      <p class="login__subtitle">Acesse sua conta para continuar.</p>
+
+      @if (errorMessage(); as message) {
+        <p class="login__alert" role="alert">{{ message }}</p>
+      }
+
+      <div class="login__field">
+        <label class="form-label" for="email">E-mail</label>
+        <input
+          class="form-control"
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          [attr.aria-invalid]="showError('email')"
+          [attr.aria-describedby]="showError('email') ? 'email-error' : null"
+        />
+        @if (showError('email')) {
+          <p class="form-error" id="email-error">
+            @if (form.controls.email.hasError('required')) {
+              Informe seu e-mail.
+            } @else {
+              Informe um e-mail válido.
+            }
+          </p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="senha">Senha</label>
+        <div class="login__password">
+          <input
+            class="form-control"
+            id="senha"
+            formControlName="senha"
+            autocomplete="current-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            [attr.aria-invalid]="showError('senha')"
+            [attr.aria-describedby]="showError('senha') ? 'senha-error' : null"
+          />
+          <button
+            class="login__toggle"
+            type="button"
+            (click)="togglePassword()"
+            [attr.aria-pressed]="showPassword()"
+            aria-controls="senha"
+          >
+            {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+        @if (showError('senha')) {
+          <p class="form-error" id="senha-error">
+            @if (form.controls.senha.hasError('maxUtf8Bytes')) {
+              A senha deve ter no máximo 72 bytes (caracteres acentuados e emojis ocupam mais de 1 byte).
+            } @else {
+              Informe sua senha.
+            }
+          </p>
+        }
+      </div>
+
+      <button class="btn btn--primary login__submit" type="submit" [disabled]="loading()" [attr.aria-busy]="loading()">
+        @if (loading()) {
+          <span class="login__spinner" aria-hidden="true"></span>
+          Entrando...
+        } @else {
+          Entrar
+        }
+      </button>
+    </form>
+  </section>
+</main>

@@ -1,0 +1,203 @@
+:host {
+  display: block;
+}
+
+.login {
+  display: grid;
+  min-height: 100vh;
+  grid-template-columns: 1fr;
+
+  @media (min-width: 900px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.login__brand {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-7);
+  padding: var(--space-8) var(--space-7);
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--color-bg-secondary) 0%, var(--color-bg) 100%);
+  color: var(--color-text);
+
+  @media (min-width: 900px) {
+    display: flex;
+  }
+}
+
+.login__brand-content {
+  position: relative;
+  z-index: 1;
+}
+
+.login__rule {
+  display: block;
+  width: 3rem;
+  height: 2px;
+  margin-bottom: var(--space-5);
+  background: var(--color-accent);
+}
+
+// Soft-focus still life built with CSS: an arch "window" holding a pearl and a petal.
+.login__art {
+  position: relative;
+  align-self: center;
+  width: min(18rem, 70%);
+  aspect-ratio: 3 / 4;
+}
+
+.login__art-arch {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px 999px var(--radius-md) var(--radius-md);
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.85), transparent 55%),
+    linear-gradient(170deg, #f1e4dd 0%, #dcc3b9 100%);
+  box-shadow: var(--shadow-lg);
+}
+
+.login__art-orb {
+  position: absolute;
+  bottom: 12%;
+  left: 18%;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #efe3dd 60%, #d9c2b8);
+  box-shadow: 0 14px 24px rgba(138, 113, 105, 0.3);
+}
+
+.login__art-petal {
+  position: absolute;
+  right: 16%;
+  bottom: 14%;
+  width: 26%;
+  aspect-ratio: 1 / 1.4;
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(135deg, var(--color-accent), #e3b5bc);
+  opacity: 0.8;
+  transform: rotate(-12deg);
+}
+
+.login__logo {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: clamp(2.75rem, 2rem + 2.5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: var(--line-height-heading);
+  color: var(--color-action-strong);
+
+  &--compact {
+    margin-bottom: var(--space-5);
+    font-size: var(--font-size-h2);
+
+    @media (min-width: 900px) {
+      display: none;
+    }
+  }
+}
+
+.login__tagline {
+  max-width: 24rem;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  color: var(--color-text);
+}
+
+.login__panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-5);
+}
+
+.login__card {
+  width: 100%;
+  max-width: 26rem;
+  padding: var(--space-7) var(--space-6);
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+
+  @media (max-width: 480px) {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  h1 {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.login__subtitle {
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+}
+
+.login__alert {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-danger);
+}
+
+.login__field {
+  margin-bottom: var(--space-5);
+}
+
+.login__password {
+  position: relative;
+
+  .form-control {
+    padding-right: 5.5rem;
+  }
+}
+
+.login__toggle {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  margin: var(--space-1) 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-action-strong);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-bg-secondary);
+  }
+}
+
+.login__submit {
+  width: 100%;
+  margin-top: var(--space-6);
+}
+
+.login__spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: login-spin 0.7s linear infinite;
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

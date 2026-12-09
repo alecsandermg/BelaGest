@@ -28,6 +28,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.belagest.BelaGest.anamnese.AnamneseInvalidaException;
+import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
+import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
+import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 import com.belagest.BelaGest.usuario.dto.UsuarioCadastroDTO;
 
@@ -48,6 +52,26 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/email-existente")
 		void emailExistente() {
 			throw new EmailJaCadastradoException();
+		}
+
+		@GetMapping("/cliente-inexistente")
+		void clienteInexistente() {
+			throw new ClienteNaoEncontradoException();
+		}
+
+		@GetMapping("/cliente-com-anamnese")
+		void clienteComAnamnese() {
+			throw new ClienteComAnamneseException();
+		}
+
+		@GetMapping("/anamnese-inexistente")
+		void anamneseInexistente() {
+			throw new AnamneseNaoEncontradaException();
+		}
+
+		@GetMapping("/anamnese-invalida")
+		void anamneseInvalida() {
+			throw new AnamneseInvalidaException("É necessário confirmar a declaração de veracidade.");
 		}
 
 		@GetMapping("/integridade-email-hibernate")
@@ -152,6 +176,45 @@ class GlobalExceptionHandlerTest {
 		verificarFormato(result, 409, "Conflict", "/teste/email-existente");
 		result.andExpect(jsonPath("$.message").value("Este e-mail já está cadastrado."))
 				.andExpect(jsonPath("$.errors").doesNotExist());
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void clienteNaoEncontradoRetorna404() throws Exception {
+		ResultActions result = executar(get("/teste/cliente-inexistente"));
+
+		verificarFormato(result, 404, "Not Found", "/teste/cliente-inexistente");
+		result.andExpect(jsonPath("$.message").value("Cliente não encontrado."))
+				.andExpect(jsonPath("$.errors").doesNotExist());
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void clienteComAnamneseRetorna409ComMensagemGenerica() throws Exception {
+		ResultActions result = executar(get("/teste/cliente-com-anamnese"));
+
+		verificarFormato(result, 409, "Conflict", "/teste/cliente-com-anamnese");
+		result.andExpect(jsonPath("$.message")
+				.value("Não é possível excluir esta cliente porque ela possui registros associados."))
+				.andExpect(jsonPath("$.message", not(containsString("anamnese"))));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void anamneseNaoEncontradaRetorna404() throws Exception {
+		ResultActions result = executar(get("/teste/anamnese-inexistente"));
+
+		verificarFormato(result, 404, "Not Found", "/teste/anamnese-inexistente");
+		result.andExpect(jsonPath("$.message").value("Anamnese não encontrada."));
+		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void anamneseInvalidaRetorna400ComMensagemDeNegocio() throws Exception {
+		ResultActions result = executar(get("/teste/anamnese-invalida"));
+
+		verificarFormato(result, 400, "Bad Request", "/teste/anamnese-invalida");
+		result.andExpect(jsonPath("$.message").value("É necessário confirmar a declaração de veracidade."));
 		verificarSemInformacoesSensiveis(result);
 	}
 

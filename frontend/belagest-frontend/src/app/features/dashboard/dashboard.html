@@ -1,0 +1,46 @@
+<header class="welcome">
+  <h2>Visão geral</h2>
+  <p class="welcome__subtitle">Acompanhe seu negócio</p>
+</header>
+
+<section class="kpis" aria-labelledby="kpis-title">
+  <h3 id="kpis-title" class="sr-only">Resumo do mês</h3>
+  <dl class="kpis__grid">
+    @for (kpi of kpis; track kpi.label) {
+      <div class="kpi">
+        <dt class="kpi__label">{{ kpi.label }}</dt>
+        <dd class="kpi__value">
+          <span aria-hidden="true">—</span>
+          <span class="sr-only">Indisponível</span>
+        </dd>
+      </div>
+    }
+  </dl>
+</section>
+
+<div class="panels">
+  <section class="card" aria-labelledby="appointments-title">
+    <h3 id="appointments-title" class="card__title">Próximos agendamentos</h3>
+    <div class="empty">
+      <svg class="empty__icon" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="3" stroke="currentColor" stroke-width="1.5" />
+        <path d="M3.5 10h17M8 3.5V7M16 3.5V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      </svg>
+      <p class="empty__title">Nenhum agendamento por aqui</p>
+      <p class="empty__text">Seus próximos horários aparecerão neste espaço.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="actions-title">
+    <h3 id="actions-title" class="card__title">Ações rápidas</h3>
+    <nav aria-label="Ações rápidas">
+      <ul class="actions">
+        @for (action of quickActions; track action.label) {
+          <li>
+            <a class="btn btn--secondary actions__link" [routerLink]="action.path">{{ action.label }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+  </section>
+</div>
