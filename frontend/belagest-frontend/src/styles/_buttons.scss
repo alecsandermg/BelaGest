@@ -36,6 +36,17 @@
   }
 }
 
+.btn--danger {
+  background: transparent;
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+
+  &:hover:not(:disabled) {
+    background: var(--color-danger);
+    color: var(--color-surface);
+  }
+}
+
 .btn--secondary {
   background: transparent;
   border-color: var(--color-action-strong);

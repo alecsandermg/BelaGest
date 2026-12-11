@@ -1,0 +1,81 @@
+<header class="page-header">
+  <div>
+    <h2>Clientes</h2>
+    <p class="page-header__subtitle">Gerencie suas clientes e informações.</p>
+  </div>
+  <a class="btn btn--primary" routerLink="/clientes/novo">Nova cliente</a>
+</header>
+
+<div class="search">
+  <label class="form-label" for="busca">Buscar por nome ou telefone</label>
+  <input
+    id="busca"
+    class="form-control"
+    type="search"
+    placeholder="Buscar cliente"
+    autocomplete="off"
+    [value]="search()"
+    (input)="onSearch($event)"
+  />
+</div>
+
+@if (actionError(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <p class="state" role="status">Carregando clientes…</p>
+} @else if (loadError(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (clientes().length === 0) {
+  <div class="state">
+    <p class="state__title">Nenhuma cliente cadastrada</p>
+    <p>Cadastre sua primeira cliente para começar.</p>
+    <a class="btn btn--primary" routerLink="/clientes/novo">Nova cliente</a>
+  </div>
+} @else if (filtered().length === 0) {
+  <div class="state" role="status">
+    <p class="state__title">Nenhum resultado</p>
+    <p>Nenhuma cliente encontrada para a busca informada.</p>
+  </div>
+} @else {
+  <ul class="list">
+    @for (cliente of filtered(); track cliente.id) {
+      <li class="item">
+        <div class="item__info">
+          <p class="item__name">{{ cliente.nome }}</p>
+          <p class="item__meta">{{ cliente.telefone }}</p>
+          @if (cliente.email) {
+            <p class="item__meta">{{ cliente.email }}</p>
+          }
+        </div>
+
+        @if (confirmingId() === cliente.id) {
+          <div class="item__confirm" role="group" [attr.aria-label]="'Confirmar exclusão de ' + cliente.nome">
+            <p class="item__confirm-text">Excluir {{ cliente.nome }}?</p>
+            <button
+              class="btn btn--danger"
+              type="button"
+              [disabled]="deletingId() === cliente.id"
+              (click)="confirmDelete(cliente)"
+            >
+              {{ deletingId() === cliente.id ? 'Excluindo…' : 'Confirmar exclusão' }}
+            </button>
+            <button class="btn btn--secondary" type="button" (click)="cancelDelete()">Cancelar</button>
+          </div>
+        } @else {
+          <div class="item__actions">
+            <a class="btn btn--secondary" [routerLink]="['/clientes', cliente.id]" [attr.aria-label]="'Ver ' + cliente.nome">Ver</a>
+            <a class="btn btn--secondary" [routerLink]="['/clientes', cliente.id, 'editar']" [attr.aria-label]="'Editar ' + cliente.nome">Editar</a>
+            <button class="btn btn--danger" type="button" [attr.aria-label]="'Excluir ' + cliente.nome" (click)="askDelete(cliente.id)">
+              Excluir
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

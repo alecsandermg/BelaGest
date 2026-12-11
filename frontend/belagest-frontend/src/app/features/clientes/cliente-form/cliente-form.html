@@ -1,0 +1,95 @@
+<a class="back" [routerLink]="backLink">← {{ editing() ? 'Voltar aos detalhes' : 'Voltar para clientes' }}</a>
+
+<header class="page-header">
+  <h2>{{ editing() ? 'Editar cliente' : 'Nova cliente' }}</h2>
+</header>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando cliente…</p>
+} @else if (loadError(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (errorMessage(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+
+    <div class="field">
+      <label class="form-label" for="nome">Nome *</label>
+      <input
+        id="nome"
+        class="form-control"
+        type="text"
+        formControlName="nome"
+        autocomplete="name"
+        [attr.aria-invalid]="showError('nome')"
+        [attr.aria-describedby]="showError('nome') ? 'nome-erro' : null"
+      />
+      @if (showError('nome')) {
+        <p id="nome-erro" class="form-error">{{ errorFor('nome') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="telefone">Telefone *</label>
+      <input
+        id="telefone"
+        class="form-control"
+        type="tel"
+        formControlName="telefone"
+        autocomplete="tel"
+        [attr.aria-invalid]="showError('telefone')"
+        [attr.aria-describedby]="showError('telefone') ? 'telefone-erro' : null"
+      />
+      @if (showError('telefone')) {
+        <p id="telefone-erro" class="form-error">{{ errorFor('telefone') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="email">E-mail</label>
+      <input
+        id="email"
+        class="form-control"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [attr.aria-invalid]="showError('email')"
+        [attr.aria-describedby]="showError('email') ? 'email-erro' : null"
+      />
+      @if (showError('email')) {
+        <p id="email-erro" class="form-error">{{ errorFor('email') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="dataNascimento">Data de nascimento</label>
+      <input
+        id="dataNascimento"
+        class="form-control"
+        type="date"
+        formControlName="dataNascimento"
+        [attr.aria-invalid]="showError('dataNascimento')"
+        [attr.aria-describedby]="showError('dataNascimento') ? 'dataNascimento-erro' : null"
+      />
+      @if (showError('dataNascimento')) {
+        <p id="dataNascimento-erro" class="form-error">{{ errorFor('dataNascimento') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="observacoes">Observações</label>
+      <textarea id="observacoes" class="form-control" rows="4" formControlName="observacoes"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="btn btn--secondary" [routerLink]="backLink">Cancelar</a>
+    </div>
+  </form>
+}

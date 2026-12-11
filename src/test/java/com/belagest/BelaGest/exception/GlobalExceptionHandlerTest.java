@@ -32,6 +32,7 @@ import com.belagest.BelaGest.anamnese.AnamneseInvalidaException;
 import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
 import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
+import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 import com.belagest.BelaGest.usuario.dto.UsuarioCadastroDTO;
 
@@ -57,6 +58,11 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/cliente-inexistente")
 		void clienteInexistente() {
 			throw new ClienteNaoEncontradoException();
+		}
+
+		@GetMapping("/servico-inexistente")
+		void servicoInexistente() {
+			throw new ServicoNaoEncontradoException();
 		}
 
 		@GetMapping("/cliente-com-anamnese")
@@ -198,6 +204,14 @@ class GlobalExceptionHandlerTest {
 				.value("Não é possível excluir esta cliente porque ela possui registros associados."))
 				.andExpect(jsonPath("$.message", not(containsString("anamnese"))));
 		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void servicoNaoEncontradoRetorna404() throws Exception {
+		ResultActions result = executar(get("/teste/servico-inexistente"));
+
+		verificarFormato(result, 404, "Not Found", "/teste/servico-inexistente");
+		result.andExpect(jsonPath("$.message").value("Serviço não encontrado."));
 	}
 
 	@Test

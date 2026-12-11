@@ -2,6 +2,14 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
+## Serviços
+
+The authenticated Serviços area supports listing, creating, editing and viewing services.
+The list shows active services by default; select **Incluir serviços inativos** to view and
+reactivate inactive services. Deactivation preserves the service and its history.
+Prices must be positive with at most eight integer digits and two decimal places; durations
+must be positive whole minutes.
+
 ## Development server
 
 To start a local development server, run:

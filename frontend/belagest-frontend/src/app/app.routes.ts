@@ -26,8 +26,66 @@ export const routes: Routes = [
         title: 'Dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
-      { path: 'clientes', title: 'Clientes', loadComponent: placeholder },
-      { path: 'servicos', title: 'Serviços', loadComponent: placeholder },
+      {
+        path: 'clientes',
+        children: [
+          {
+            path: '',
+            title: 'Clientes',
+            loadComponent: () =>
+              import('./features/clientes/clientes-list/clientes-list').then((m) => m.ClientesList),
+          },
+          {
+            path: 'novo',
+            title: 'Nova cliente',
+            loadComponent: () =>
+              import('./features/clientes/cliente-form/cliente-form').then((m) => m.ClienteForm),
+          },
+          {
+            path: ':id/editar',
+            title: 'Editar cliente',
+            loadComponent: () =>
+              import('./features/clientes/cliente-form/cliente-form').then((m) => m.ClienteForm),
+          },
+          {
+            path: ':id',
+            title: 'Cliente',
+            loadComponent: () =>
+              import('./features/clientes/cliente-detail/cliente-detail').then(
+                (m) => m.ClienteDetail,
+              ),
+          },
+        ],
+      },
+      {
+        path: 'servicos',
+        children: [
+          {
+            path: '',
+            title: 'Serviços',
+            loadComponent: () =>
+              import('./features/servicos/servicos-list/servicos-list').then((m) => m.ServicosList),
+          },
+          {
+            path: 'novo',
+            title: 'Novo serviço',
+            loadComponent: () =>
+              import('./features/servicos/servico-form/servico-form').then((m) => m.ServicoForm),
+          },
+          {
+            path: ':id/editar',
+            title: 'Editar serviço',
+            loadComponent: () =>
+              import('./features/servicos/servico-form/servico-form').then((m) => m.ServicoForm),
+          },
+          {
+            path: ':id',
+            title: 'Serviço',
+            loadComponent: () =>
+              import('./features/servicos/servico-detail/servico-detail').then((m) => m.ServicoDetail),
+          },
+        ],
+      },
       { path: 'agendamentos', title: 'Agendamentos', loadComponent: placeholder },
       { path: 'financeiro', title: 'Financeiro', loadComponent: placeholder },
     ],

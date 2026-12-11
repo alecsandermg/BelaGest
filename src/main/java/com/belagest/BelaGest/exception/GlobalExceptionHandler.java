@@ -29,6 +29,7 @@ import com.belagest.BelaGest.auth.CredenciaisInvalidasException;
 import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.exception.ApiErrorResponse.CampoErro;
+import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -136,6 +137,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ClienteNaoEncontradoException.class)
     public ResponseEntity<Object> handleClienteNaoEncontrado(
             ClienteNaoEncontradoException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.NOT_FOUND,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(ServicoNaoEncontradoException.class)
+    public ResponseEntity<Object> handleServicoNaoEncontrado(
+            ServicoNaoEncontradoException ex,
             HttpServletRequest request) {
 
         return resposta(

@@ -95,7 +95,32 @@ class CorsIT {
 				HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-custom").getStatus().value()).isEqualTo(403);
 
 		assertThat(enviar(HttpMethod.OPTIONS, "/api/clientes", ORIGEM_ANGULAR,
-				HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH").getStatus().value()).isEqualTo(403);
+				HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "TRACE").getStatus().value()).isEqualTo(403);
+	}
+
+	@Test
+	void preflightDePatchDaOrigemAprovadaEAceitoEDeOrigemNaoAprovadaERejeitado() {
+		EntityExchangeResult<String> aprovado = enviar(HttpMethod.OPTIONS, "/api/servicos/1/ativacao",
+				ORIGEM_ANGULAR,
+				HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH",
+				HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type");
+
+		assertThat(aprovado.getStatus().value()).isEqualTo(200);
+		assertThat(aprovado.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN))
+				.isEqualTo(ORIGEM_ANGULAR);
+		assertThat(aprovado.getResponseHeaders().getFirst(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS))
+				.contains("PATCH");
+
+		EntityExchangeResult<String> rejeitado = enviar(HttpMethod.OPTIONS, "/api/servicos/1/ativacao",
+				ORIGEM_NAO_APROVADA,
+				HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "PATCH");
+		assertThat(rejeitado.getStatus().value()).isEqualTo(403);
+		assertThat(rejeitado.getResponseHeaders().containsHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN)).isFalse();
+
+		EntityExchangeResult<String> patchReal = enviar(HttpMethod.PATCH, "/api/servicos/1/ativacao",
+				ORIGEM_NAO_APROVADA);
+		assertThat(patchReal.getStatus().value()).isEqualTo(403);
+		assertThat(patchReal.getResponseHeaders().containsHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN)).isFalse();
 	}
 
 	@Test
@@ -115,7 +140,7 @@ class CorsIT {
 				.getCorsConfigurations().get("/api/**");
 
 		assertThat(configuration.getAllowedOrigins()).containsExactly(ORIGEM_ANGULAR);
-		assertThat(configuration.getAllowedMethods()).containsExactlyInAnyOrder("GET", "POST", "PUT", "DELETE", "OPTIONS");
+		assertThat(configuration.getAllowedMethods()).containsExactlyInAnyOrder("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
 		assertThat(configuration.getAllowedHeaders()).containsExactlyInAnyOrder("Authorization", "Content-Type", "Accept");
 		assertThat(configuration.getAllowCredentials()).isFalse();
 		assertThat(configuration.getExposedHeaders()).isNullOrEmpty();

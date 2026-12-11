@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -11,7 +12,7 @@ describe('app routes', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient()] });
+    TestBed.configureTestingModule({ providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()] });
     router = TestBed.inject(Router);
     session = TestBed.inject(SessionService);
   });
@@ -40,7 +41,17 @@ describe('app routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Dashboard');
   });
 
-  it.each(['/clientes', '/servicos', '/agendamentos', '/financeiro'])(
+  it.each(['/clientes', '/clientes/novo', '/clientes/1', '/clientes/1/editar', '/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar'])(
+    'protects %s with the auth guard',
+    async (url) => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+
+      expect(router.url).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+    },
+  );
+
+  it.each(['/agendamentos', '/financeiro'])(
     'protects %s and shows the placeholder inside the layout when authenticated',
     async (url) => {
       const harness = await RouterTestingHarness.create();
@@ -54,6 +65,23 @@ describe('app routes', () => {
       expect(router.url).toBe(url);
       expect(text).toContain('Em desenvolvimento');
       expect(harness.routeNativeElement?.querySelector('nav')).not.toBeNull();
+    },
+  );
+
+  it.each(['/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar'])(
+    'shows %s inside the authenticated layout',
+    async (url) => {
+      session.start('jwt', 1800);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+      expect(router.url).toBe(url);
+      expect(harness.routeNativeElement?.querySelector('nav')).not.toBeNull();
+      const http = TestBed.inject(HttpTestingController);
+      if (url !== '/servicos/novo') {
+        const request = http.expectOne((req) => req.url.endsWith(url === '/servicos' ? '/api/servicos' : '/api/servicos/1'));
+        request.flush(url === '/servicos' ? [] : { id: 1, nome: 'Corte', descricao: null, preco: 10, duracaoMinutos: 30, ativo: true, dataCriacao: '2026-01-01T10:00:00', dataAtualizacao: '2026-01-01T10:00:00' });
+      }
+      http.verify();
     },
   );
 

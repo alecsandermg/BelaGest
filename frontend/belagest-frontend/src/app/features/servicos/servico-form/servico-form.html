@@ -1,0 +1,89 @@
+<a class="back" [routerLink]="backLink"
+  >← {{ editing() ? 'Voltar aos detalhes' : 'Voltar para serviços' }}</a
+>
+<header class="page-header">
+  <h2>{{ editing() ? 'Editar serviço' : 'Novo serviço' }}</h2>
+</header>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando serviço…</p>
+} @else if (loadError(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else {
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (errorMessage(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    <div class="field">
+      <label class="form-label" for="nome">Nome *</label>
+      <input
+        id="nome"
+        class="form-control"
+        type="text"
+        formControlName="nome"
+        [attr.aria-invalid]="showError('nome')"
+        [attr.aria-describedby]="showError('nome') ? 'nome-erro' : null"
+      />
+      @if (showError('nome')) {
+        <p id="nome-erro" class="form-error">{{ errorFor('nome') }}</p>
+      }
+    </div>
+    <div class="field">
+      <label class="form-label" for="descricao">Descrição</label>
+      <textarea
+        id="descricao"
+        class="form-control"
+        rows="4"
+        formControlName="descricao"
+        [attr.aria-invalid]="showError('descricao')"
+        [attr.aria-describedby]="showError('descricao') ? 'descricao-erro' : null"
+      ></textarea>
+      @if (showError('descricao')) {
+        <p id="descricao-erro" class="form-error">{{ errorFor('descricao') }}</p>
+      }
+    </div>
+    <div class="field">
+      <label class="form-label" for="preco">Preço (R$) *</label>
+      <input
+        id="preco"
+        class="form-control"
+        type="number"
+        min="0.01"
+        max="99999999.99"
+        step="0.01"
+        formControlName="preco"
+        [attr.aria-invalid]="showError('preco')"
+        [attr.aria-describedby]="showError('preco') ? 'preco-erro' : null"
+      />
+      @if (showError('preco')) {
+        <p id="preco-erro" class="form-error">{{ errorFor('preco') }}</p>
+      }
+    </div>
+    <div class="field">
+      <label class="form-label" for="duracaoMinutos">Duração (minutos) *</label>
+      <input
+        id="duracaoMinutos"
+        class="form-control"
+        type="number"
+        min="1"
+        max="2147483647"
+        step="1"
+        formControlName="duracaoMinutos"
+        [attr.aria-invalid]="showError('duracaoMinutos')"
+        [attr.aria-describedby]="showError('duracaoMinutos') ? 'duracaoMinutos-erro' : null"
+      />
+      @if (showError('duracaoMinutos')) {
+        <p id="duracaoMinutos-erro" class="form-error">{{ errorFor('duracaoMinutos') }}</p>
+      }
+    </div>
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="btn btn--secondary" [routerLink]="backLink">Cancelar</a>
+    </div>
+  </form>
+}

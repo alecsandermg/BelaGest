@@ -1,0 +1,51 @@
+<a class="back" routerLink="/clientes">← Voltar para clientes</a>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando cliente…</p>
+} @else if (error(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (cliente(); as c) {
+  <header class="page-header">
+    <h2>{{ c.nome }}</h2>
+    <a class="btn btn--primary" [routerLink]="['/clientes', c.id, 'editar']">Editar</a>
+  </header>
+
+  <section class="card" aria-labelledby="dados-titulo">
+    <h3 id="dados-titulo" class="card__title">Informações</h3>
+    <dl class="details">
+      <div>
+        <dt>Telefone</dt>
+        <dd>{{ c.telefone }}</dd>
+      </div>
+      <div>
+        <dt>E-mail</dt>
+        <dd>{{ c.email || 'Não informado' }}</dd>
+      </div>
+      <div>
+        <dt>Data de nascimento</dt>
+        <dd>{{ c.dataNascimento ? formatDate(c.dataNascimento) : 'Não informada' }}</dd>
+      </div>
+      <div class="details__wide">
+        <dt>Observações</dt>
+        <dd class="details__notes">{{ c.observacoes || 'Nenhuma observação' }}</dd>
+      </div>
+      <div>
+        <dt>Cadastrada em</dt>
+        <dd>{{ c.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Atualizada em</dt>
+        <dd>{{ c.dataAtualizacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- TODO: integrar o histórico de anamneses da cliente (ainda não implementado). -->
+  <section class="card" id="historico-anamneses" aria-labelledby="anamnese-titulo">
+    <h3 id="anamnese-titulo" class="card__title">Histórico de anamneses</h3>
+    <p class="placeholder">Em breve: as fichas de anamnese desta cliente aparecerão aqui.</p>
+  </section>
+}
