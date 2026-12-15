@@ -22,6 +22,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.belagest.BelaGest.agendamento.AgendaBloqueio;
+import com.belagest.BelaGest.agendamento.AgendamentoServicoSincronizador;
 import com.belagest.BelaGest.auth.UsuarioAtual;
 import com.belagest.BelaGest.servico.dto.ServicoRequest;
 import com.belagest.BelaGest.servico.dto.ServicoResponse;
@@ -44,11 +46,17 @@ class ServicoServiceTest {
 	@Mock
 	private UsuarioAtual usuarioAtual;
 
+	@Mock
+	private AgendaBloqueio agendaBloqueio;
+
+	@Mock
+	private AgendamentoServicoSincronizador sincronizador;
+
 	private ServicoService service;
 
 	@BeforeEach
 	void setUp() {
-		service = new ServicoService(servicoRepository, usuarioRepository, usuarioAtual);
+		service = new ServicoService(servicoRepository, usuarioRepository, usuarioAtual, agendaBloqueio, sincronizador);
 	}
 
 	private Servico servicoExistente(boolean ativo) {

@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.sql.SQLException;
+import java.util.List;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,10 +29,19 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.belagest.BelaGest.agendamento.AgendamentoInvalidoException;
+import com.belagest.BelaGest.agendamento.AgendamentoNaoEditavelException;
+import com.belagest.BelaGest.agendamento.AgendamentoNaoEncontradoException;
+import com.belagest.BelaGest.agendamento.AgendamentoSobrepostoException;
+import com.belagest.BelaGest.agendamento.AgendamentoStatus;
+import com.belagest.BelaGest.agendamento.DataHoraAgendamentoInvalidaException;
+import com.belagest.BelaGest.agendamento.TransicaoStatusInvalidaException;
 import com.belagest.BelaGest.anamnese.AnamneseInvalidaException;
 import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
 import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
+import com.belagest.BelaGest.servico.ServicoAlteracaoConflitanteException;
+import com.belagest.BelaGest.servico.ServicoInativoException;
 import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 import com.belagest.BelaGest.usuario.dto.UsuarioCadastroDTO;
@@ -78,6 +88,46 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/anamnese-invalida")
 		void anamneseInvalida() {
 			throw new AnamneseInvalidaException("É necessário confirmar a declaração de veracidade.");
+		}
+
+		@GetMapping("/agendamento-inexistente")
+		void agendamentoInexistente() {
+			throw new AgendamentoNaoEncontradoException();
+		}
+
+		@GetMapping("/agendamento-sobreposto")
+		void agendamentoSobreposto() {
+			throw new AgendamentoSobrepostoException();
+		}
+
+		@GetMapping("/transicao-invalida")
+		void transicaoInvalida() {
+			throw new TransicaoStatusInvalidaException(AgendamentoStatus.CONCLUIDO, AgendamentoStatus.CANCELADO);
+		}
+
+		@GetMapping("/agendamento-nao-editavel")
+		void agendamentoNaoEditavel() {
+			throw new AgendamentoNaoEditavelException(AgendamentoStatus.CANCELADO);
+		}
+
+		@GetMapping("/servico-conflitante")
+		void servicoConflitante() {
+			throw new ServicoAlteracaoConflitanteException(List.of(4L, 9L));
+		}
+
+		@GetMapping("/agendamento-invalido")
+		void agendamentoInvalido() {
+			throw new AgendamentoInvalidoException("Informe ao menos um serviço.");
+		}
+
+		@GetMapping("/data-hora-invalida")
+		void dataHoraInvalida() {
+			throw new DataHoraAgendamentoInvalidaException("A data e a hora de início devem estar no futuro.");
+		}
+
+		@GetMapping("/servico-inativo")
+		void servicoInativo() {
+			throw new ServicoInativoException();
 		}
 
 		@GetMapping("/integridade-email-hibernate")
@@ -230,6 +280,46 @@ class GlobalExceptionHandlerTest {
 		verificarFormato(result, 400, "Bad Request", "/teste/anamnese-invalida");
 		result.andExpect(jsonPath("$.message").value("É necessário confirmar a declaração de veracidade."));
 		verificarSemInformacoesSensiveis(result);
+	}
+
+	@Test
+	void excecoesDeAgendaConflitantesRetornam409ComMensagemDeNegocio() throws Exception {
+		verificarFormato(executar(get("/teste/agendamento-sobreposto")), 409, "Conflict",
+				"/teste/agendamento-sobreposto");
+		executar(get("/teste/agendamento-sobreposto"))
+				.andExpect(jsonPath("$.message").value("O horário informado conflita com outro agendamento."));
+
+		verificarFormato(executar(get("/teste/transicao-invalida")), 409, "Conflict", "/teste/transicao-invalida");
+		executar(get("/teste/transicao-invalida")).andExpect(
+				jsonPath("$.message").value("Não é possível alterar o agendamento de CONCLUIDO para CANCELADO."));
+
+		verificarFormato(executar(get("/teste/agendamento-nao-editavel")), 409, "Conflict",
+				"/teste/agendamento-nao-editavel");
+
+		ResultActions conflito = executar(get("/teste/servico-conflitante"));
+		verificarFormato(conflito, 409, "Conflict", "/teste/servico-conflitante");
+		conflito.andExpect(jsonPath("$.message", containsString("4, 9")));
+		verificarSemInformacoesSensiveis(conflito);
+	}
+
+	@Test
+	void agendamentoNaoEncontradoRetorna404() throws Exception {
+		ResultActions result = executar(get("/teste/agendamento-inexistente"));
+
+		verificarFormato(result, 404, "Not Found", "/teste/agendamento-inexistente");
+		result.andExpect(jsonPath("$.message").value("Agendamento não encontrado."));
+	}
+
+	@Test
+	void dadosDeAgendamentoInvalidosRetornam400() throws Exception {
+		ResultActions invalido = executar(get("/teste/agendamento-invalido"));
+		verificarFormato(invalido, 400, "Bad Request", "/teste/agendamento-invalido");
+		invalido.andExpect(jsonPath("$.message").value("Informe ao menos um serviço."));
+
+		verificarFormato(executar(get("/teste/data-hora-invalida")), 400, "Bad Request", "/teste/data-hora-invalida");
+		ResultActions inativo = executar(get("/teste/servico-inativo"));
+		verificarFormato(inativo, 400, "Bad Request", "/teste/servico-inativo");
+		inativo.andExpect(jsonPath("$.message").value("O serviço selecionado está inativo."));
 	}
 
 	@Test

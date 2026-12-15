@@ -41,7 +41,7 @@ describe('app routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Dashboard');
   });
 
-  it.each(['/clientes', '/clientes/novo', '/clientes/1', '/clientes/1/editar', '/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar'])(
+  it.each(['/clientes', '/clientes/novo', '/clientes/1', '/clientes/1/editar', '/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar', '/agendamentos', '/agendamentos/novo', '/agendamentos/1/editar'])(
     'protects %s with the auth guard',
     async (url) => {
       const harness = await RouterTestingHarness.create();
@@ -51,7 +51,7 @@ describe('app routes', () => {
     },
   );
 
-  it.each(['/agendamentos', '/financeiro'])(
+  it.each(['/financeiro'])(
     'protects %s and shows the placeholder inside the layout when authenticated',
     async (url) => {
       const harness = await RouterTestingHarness.create();
@@ -65,6 +65,24 @@ describe('app routes', () => {
       expect(router.url).toBe(url);
       expect(text).toContain('Em desenvolvimento');
       expect(harness.routeNativeElement?.querySelector('nav')).not.toBeNull();
+    },
+  );
+
+  it.each(['/agendamentos', '/agendamentos/novo', '/agendamentos/1/editar'])(
+    'shows %s inside the authenticated layout',
+    async (url) => {
+      session.start('jwt', 1800);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(url);
+      expect(router.url).toBe(url);
+      expect(harness.routeNativeElement?.querySelector('nav')).not.toBeNull();
+      const http = TestBed.inject(HttpTestingController);
+      const pendentes = http.match(() => true);
+      expect(pendentes.length).toBeGreaterThan(0);
+      expect(pendentes.every((req) => req.request.url.includes('/api/'))).toBe(true);
+      pendentes.forEach((req) => {
+        if (!req.cancelled) req.flush(null, { status: 500, statusText: 'Error' });
+      });
     },
   );
 

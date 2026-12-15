@@ -17,8 +17,7 @@ export const routes: Routes = [
     // canActivateChild keeps every navigation inside the layout protected.
     canActivate: [authGuard],
     canActivateChild: [authGuard],
-    loadComponent: () =>
-      import('./core/layout/main-layout/main-layout').then((m) => m.MainLayout),
+    loadComponent: () => import('./core/layout/main-layout/main-layout').then((m) => m.MainLayout),
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       {
@@ -82,11 +81,41 @@ export const routes: Routes = [
             path: ':id',
             title: 'Serviço',
             loadComponent: () =>
-              import('./features/servicos/servico-detail/servico-detail').then((m) => m.ServicoDetail),
+              import('./features/servicos/servico-detail/servico-detail').then(
+                (m) => m.ServicoDetail,
+              ),
           },
         ],
       },
-      { path: 'agendamentos', title: 'Agendamentos', loadComponent: placeholder },
+      {
+        path: 'agendamentos',
+        children: [
+          {
+            path: '',
+            title: 'Agendamentos',
+            loadComponent: () =>
+              import('./features/agendamentos/agendamentos-agenda/agendamentos-agenda').then(
+                (m) => m.AgendamentosAgenda,
+              ),
+          },
+          {
+            path: 'novo',
+            title: 'Novo agendamento',
+            loadComponent: () =>
+              import('./features/agendamentos/agendamento-form/agendamento-form').then(
+                (m) => m.AgendamentoForm,
+              ),
+          },
+          {
+            path: ':id/editar',
+            title: 'Editar agendamento',
+            loadComponent: () =>
+              import('./features/agendamentos/agendamento-form/agendamento-form').then(
+                (m) => m.AgendamentoForm,
+              ),
+          },
+        ],
+      },
       { path: 'financeiro', title: 'Financeiro', loadComponent: placeholder },
     ],
   },

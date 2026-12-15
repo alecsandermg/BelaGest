@@ -1,0 +1,161 @@
+<a class="back" [routerLink]="backLink" [queryParams]="backQuery">← Voltar para a agenda</a>
+
+<header class="page-header">
+  <h2>{{ editing() ? 'Editar agendamento' : 'Novo agendamento' }}</h2>
+</header>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando dados…</p>
+} @else if (loadError(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (naoEditavel()) {
+  <div class="state" role="status">
+    <p class="state__title">Este agendamento não pode ser editado</p>
+    <p>Agendamentos concluídos ou cancelados são mantidos apenas como histórico.</p>
+    <a class="btn btn--secondary" routerLink="/agendamentos">Voltar para a agenda</a>
+  </div>
+} @else if (clientes().length === 0) {
+  <div class="state" role="status">
+    <p class="state__title">Nenhuma cliente cadastrada</p>
+    <p>Cadastre uma cliente antes de criar agendamentos.</p>
+    <a class="btn btn--primary" routerLink="/clientes/novo">Nova cliente</a>
+  </div>
+} @else if (opcoes().length === 0) {
+  <div class="state" role="status">
+    <p class="state__title">Nenhum serviço ativo</p>
+    <p>Cadastre ou reative um serviço antes de criar agendamentos.</p>
+    <a class="btn btn--primary" routerLink="/servicos/novo">Novo serviço</a>
+  </div>
+} @else {
+  <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (errorMessage(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+
+    <div class="field">
+      <label class="form-label" for="clienteId">Cliente *</label>
+      <select
+        id="clienteId"
+        class="form-control"
+        formControlName="clienteId"
+        [attr.aria-invalid]="showError('clienteId')"
+        [attr.aria-describedby]="showError('clienteId') ? 'clienteId-erro' : null"
+      >
+        <option [ngValue]="null">Selecione uma cliente</option>
+        @for (cliente of clientes(); track cliente.id) {
+          <option [ngValue]="cliente.id">{{ cliente.nome }}</option>
+        }
+      </select>
+      @if (showError('clienteId')) {
+        <p id="clienteId-erro" class="form-error">{{ errorFor('clienteId') }}</p>
+      }
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label class="form-label" for="data">Data *</label>
+        <input
+          id="data"
+          class="form-control"
+          type="date"
+          formControlName="data"
+          [attr.aria-invalid]="showError('data')"
+          [attr.aria-describedby]="showError('data') ? 'data-erro' : null"
+        />
+        @if (showError('data')) {
+          <p id="data-erro" class="form-error">{{ errorFor('data') }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="form-label" for="hora">Horário de início *</label>
+        <input
+          id="hora"
+          class="form-control"
+          type="time"
+          formControlName="hora"
+          [attr.aria-invalid]="showError('hora')"
+          [attr.aria-describedby]="showError('hora') ? 'hora-erro' : null"
+        />
+        @if (showError('hora')) {
+          <p id="hora-erro" class="form-error">{{ errorFor('hora') }}</p>
+        }
+        <p class="form-hint">Horário de Brasília (America/Sao_Paulo).</p>
+      </div>
+    </div>
+
+    <fieldset
+      class="field services"
+      [attr.aria-describedby]="semServicosSelecionados ? 'servicos-erro' : null"
+    >
+      <legend class="form-label">Serviços *</legend>
+      @for (opcao of opcoes(); track opcao.id) {
+        <label class="services__option">
+          <input
+            type="checkbox"
+            [checked]="estaSelecionado(opcao.id)"
+            (change)="alternarServico(opcao.id)"
+          />
+          <span class="services__name"
+            >{{ opcao.nome }}
+            @if (opcao.inativo) {
+              <em> (inativo)</em>
+            }
+          </span>
+          <span class="services__meta"
+            >{{ formatarPreco(opcao.preco) }} · {{ opcao.duracao }} min</span
+          >
+        </label>
+      }
+      @if (semServicosSelecionados) {
+        <p id="servicos-erro" class="form-error">Selecione ao menos um serviço.</p>
+      }
+      @if (servicosError(); as message) {
+        <p class="form-error">{{ message }}</p>
+      }
+    </fieldset>
+
+    <section class="summary" aria-live="polite" aria-label="Resumo do agendamento">
+      <p class="summary__line">
+        <span>Total estimado</span>
+        <strong>{{ formatarPreco(precoTotal()) }}</strong>
+      </p>
+      <p class="summary__line">
+        <span>Duração total</span>
+        <strong>{{ duracaoTotal() }} min</strong>
+      </p>
+      @if (fimPrevisto(); as fim) {
+        <p class="summary__line">
+          <span>Término previsto</span>
+          <strong>{{ fim }}</strong>
+        </p>
+      }
+      <p class="form-hint">Os valores finais são confirmados pelo servidor ao salvar.</p>
+      @if (foraDoHorario()) {
+        <p class="warning" role="note">
+          <strong>Atenção:</strong> este horário está fora do horário comercial de referência
+          (08:00–22:00). Você ainda pode salvar o agendamento.
+        </p>
+      }
+    </section>
+
+    <div class="field">
+      <label class="form-label" for="observacoes">Observações</label>
+      <textarea
+        id="observacoes"
+        class="form-control"
+        rows="3"
+        formControlName="observacoes"
+      ></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <a class="btn btn--secondary" [routerLink]="backLink" [queryParams]="backQuery">Cancelar</a>
+    </div>
+  </form>
+}

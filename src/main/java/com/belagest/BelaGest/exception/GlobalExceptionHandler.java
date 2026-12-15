@@ -25,10 +25,18 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.belagest.BelaGest.anamnese.AnamneseInvalidaException;
 import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
+import com.belagest.BelaGest.agendamento.AgendamentoInvalidoException;
+import com.belagest.BelaGest.agendamento.AgendamentoNaoEditavelException;
+import com.belagest.BelaGest.agendamento.AgendamentoNaoEncontradoException;
+import com.belagest.BelaGest.agendamento.AgendamentoSobrepostoException;
+import com.belagest.BelaGest.agendamento.DataHoraAgendamentoInvalidaException;
+import com.belagest.BelaGest.agendamento.TransicaoStatusInvalidaException;
 import com.belagest.BelaGest.auth.CredenciaisInvalidasException;
 import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.exception.ApiErrorResponse.CampoErro;
+import com.belagest.BelaGest.servico.ServicoAlteracaoConflitanteException;
+import com.belagest.BelaGest.servico.ServicoInativoException;
 import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
 
@@ -154,6 +162,52 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
         return resposta(
                 HttpStatus.NOT_FOUND,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler(AgendamentoNaoEncontradoException.class)
+    public ResponseEntity<Object> handleAgendamentoNaoEncontrado(
+            AgendamentoNaoEncontradoException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.NOT_FOUND,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler({
+            AgendamentoSobrepostoException.class,
+            TransicaoStatusInvalidaException.class,
+            AgendamentoNaoEditavelException.class,
+            ServicoAlteracaoConflitanteException.class })
+    public ResponseEntity<Object> handleConflitoDeAgenda(
+            RuntimeException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.CONFLICT,
+                null,
+                ex.getMessage(),
+                null,
+                request.getRequestURI());
+    }
+
+    @ExceptionHandler({
+            AgendamentoInvalidoException.class,
+            DataHoraAgendamentoInvalidaException.class,
+            ServicoInativoException.class })
+    public ResponseEntity<Object> handleAgendamentoInvalido(
+            RuntimeException ex,
+            HttpServletRequest request) {
+
+        return resposta(
+                HttpStatus.BAD_REQUEST,
                 null,
                 ex.getMessage(),
                 null,

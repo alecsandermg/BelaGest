@@ -1,10 +1,13 @@
 package com.belagest.BelaGest.servico;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.belagest.BelaGest.agendamento.AgendaBloqueio;
+import com.belagest.BelaGest.agendamento.AgendamentoServicoSincronizador;
 import com.belagest.BelaGest.auth.UsuarioAtual;
 import com.belagest.BelaGest.servico.dto.ServicoRequest;
 import com.belagest.BelaGest.servico.dto.ServicoResponse;
@@ -17,14 +20,20 @@ public class ServicoService {
     private final ServicoRepository servicoRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioAtual usuarioAtual;
+    private final AgendaBloqueio agendaBloqueio;
+    private final AgendamentoServicoSincronizador sincronizador;
 
     public ServicoService(
             ServicoRepository servicoRepository,
             UsuarioRepository usuarioRepository,
-            UsuarioAtual usuarioAtual) {
+            UsuarioAtual usuarioAtual,
+            AgendaBloqueio agendaBloqueio,
+            AgendamentoServicoSincronizador sincronizador) {
         this.servicoRepository = servicoRepository;
         this.usuarioRepository = usuarioRepository;
         this.usuarioAtual = usuarioAtual;
+        this.agendaBloqueio = agendaBloqueio;
+        this.sincronizador = sincronizador;
     }
 
     @Transactional(readOnly = true)
@@ -53,16 +62,28 @@ public class ServicoService {
 
     @Transactional
     public ServicoResponse atualizar(Long id, ServicoRequest request) {
-        Servico servico = buscarDaUsuaria(id);
+        // Mesmo lock da agenda usado ao criar/editar agendamentos: preço e duração não mudam
+        // no meio de uma verificação de disponibilidade, e vice-versa.
+        Servico servico = buscarDaUsuariaComBloqueio(id);
+        BigDecimal precoAnterior = servico.getPreco();
+        Integer duracaoAnterior = servico.getDuracaoMinutos();
+
         aplicarDados(servico, request);
         // O flush executa o @PreUpdate, para que a resposta já traga data_atualizacao nova
         servicoRepository.saveAndFlush(servico);
+
+        boolean precoAlterado = precoAnterior.compareTo(servico.getPreco()) != 0;
+        boolean duracaoAlterada = !duracaoAnterior.equals(servico.getDuracaoMinutos());
+        if (precoAlterado || duracaoAlterada) {
+            // Atômico com a atualização acima: um conflito de horário desfaz tudo
+            sincronizador.sincronizar(usuarioAtual.id(), servico, duracaoAlterada);
+        }
         return paraResposta(servico);
     }
 
     @Transactional
     public ServicoResponse alterarAtivacao(Long id, boolean ativo) {
-        Servico servico = buscarDaUsuaria(id);
+        Servico servico = buscarDaUsuariaComBloqueio(id);
         // Sem mudança de estado não há escrita: a operação é idempotente
         if (servico.isAtivo() != ativo) {
             servico.setAtivo(ativo);
@@ -83,6 +104,17 @@ public class ServicoService {
             throw new ServicoNaoEncontradoException();
         }
         return servicoRepository.findByIdAndUsuarioId(id, usuarioAtual.id())
+                .orElseThrow(ServicoNaoEncontradoException::new);
+    }
+
+    // Alterações adquirem primeiro o lock da agenda da usuária (ordem única de aquisição)
+    private Servico buscarDaUsuariaComBloqueio(Long id) {
+        if (id == null || id <= 0) {
+            throw new ServicoNaoEncontradoException();
+        }
+        Long usuarioId = usuarioAtual.id();
+        agendaBloqueio.bloquear(usuarioId);
+        return servicoRepository.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(ServicoNaoEncontradoException::new);
     }
 
