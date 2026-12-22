@@ -28,7 +28,7 @@ describe('ClienteDetail', () => {
 
   afterEach(() => http.verify());
 
-  it('shows all client information, navigation, edit action and the anamnesis placeholder', () => {
+  it('shows all client information, navigation, edit action and the anamnesis history', () => {
     http.expectOne(URL).flush({
       id: 3,
       nome: 'Ana Souza',
@@ -39,6 +39,8 @@ describe('ClienteDetail', () => {
       dataCriacao: '2026-01-01T10:00:00',
       dataAtualizacao: '2026-01-02T11:30:00',
     });
+    harness.detectChanges();
+    http.expectOne(`${URL}/anamneses`).flush([]);
     harness.detectChanges();
 
     const text = el().textContent;
@@ -62,6 +64,7 @@ describe('ClienteDetail', () => {
       dataAtualizacao: '2026-01-01T10:00:00',
     });
     harness.detectChanges();
+    http.expectOne(`${URL}/anamneses`).flush([]);
 
     expect(el().textContent).toContain('Não informado');
     expect(el().textContent).toContain('Não informada');
@@ -81,6 +84,7 @@ describe('ClienteDetail', () => {
     el().querySelector<HTMLButtonElement>('.state--error button')!.click();
     http.expectOne(URL).flush({ id: 3, nome: 'Ana', telefone: '1', dataCriacao: '2026-01-01T10:00:00', dataAtualizacao: '2026-01-01T10:00:00' });
     harness.detectChanges();
+    http.expectOne(`${URL}/anamneses`).flush([]);
 
     expect(el().textContent).toContain('Ana');
   });

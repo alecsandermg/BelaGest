@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +19,18 @@ import com.belagest.BelaGest.auth.UsuarioAtual;
 import com.belagest.BelaGest.cliente.Cliente;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.cliente.ClienteRepository;
+import com.belagest.BelaGest.financeiro.integracao.CancelamentoFinanceiro;
+import com.belagest.BelaGest.financeiro.integracao.EstornoRegistrado;
+import com.belagest.BelaGest.financeiro.integracao.EstornoSolicitado;
+import com.belagest.BelaGest.financeiro.integracao.ReceitaEstornavel;
+import com.belagest.BelaGest.financeiro.integracao.RecebimentosAgendamento;
 import com.belagest.BelaGest.servico.Servico;
 import com.belagest.BelaGest.servico.ServicoInativoException;
 import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.servico.ServicoRepository;
+import com.belagest.BelaGest.shared.AgendaBloqueio;
+import com.belagest.BelaGest.shared.ChaveIdempotenciaReutilizadaException;
+import com.belagest.BelaGest.shared.IdempotenciaOperacoes;
 import com.belagest.BelaGest.usuario.Usuario;
 
 /**
@@ -33,6 +42,7 @@ import com.belagest.BelaGest.usuario.Usuario;
 public class AgendamentoService {
 
     private static final Long SEM_EXCLUSAO = 0L;
+    private static final String OPERACAO_CANCELAR = "CANCELAR_AGENDAMENTO";
 
     private static final Set<AgendamentoStatus> EDITAVEIS =
             Set.of(AgendamentoStatus.AGENDADO, AgendamentoStatus.CONFIRMADO);
@@ -49,6 +59,9 @@ public class AgendamentoService {
     private final ClienteRepository clienteRepository;
     private final ServicoRepository servicoRepository;
     private final AgendaBloqueio agendaBloqueio;
+    private final RecebimentosAgendamento recebimentos;
+    private final CancelamentoFinanceiro financeiro;
+    private final IdempotenciaOperacoes idempotencia;
     private final UsuarioAtual usuarioAtual;
     private final Clock clock;
 
@@ -59,6 +72,9 @@ public class AgendamentoService {
             ClienteRepository clienteRepository,
             ServicoRepository servicoRepository,
             AgendaBloqueio agendaBloqueio,
+            RecebimentosAgendamento recebimentos,
+            CancelamentoFinanceiro financeiro,
+            IdempotenciaOperacoes idempotencia,
             UsuarioAtual usuarioAtual,
             Clock clock) {
         this.agendamentoRepository = agendamentoRepository;
@@ -67,6 +83,9 @@ public class AgendamentoService {
         this.clienteRepository = clienteRepository;
         this.servicoRepository = servicoRepository;
         this.agendaBloqueio = agendaBloqueio;
+        this.recebimentos = recebimentos;
+        this.financeiro = financeiro;
+        this.idempotencia = idempotencia;
         this.usuarioAtual = usuarioAtual;
         this.clock = clock;
     }
@@ -153,6 +172,16 @@ public class AgendamentoService {
                 .toList();
 
         long minutos = finais.stream().mapToLong(AgendamentoServico::getDuracaoAplicada).sum();
+
+        // Com o lock já adquirido, relê o recebido: o novo total (valores aplicados dos serviços
+        // mantidos + preço atual dos recém-adicionados) nunca pode ficar abaixo dele
+        BigDecimal novoTotal = finais.stream().map(AgendamentoServico::getPrecoAplicado)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal recebido = recebimentos.valorLiquidoRecebido(usuarioId, agendamento.getId());
+        if (novoTotal.compareTo(recebido) < 0) {
+            throw new AgendamentoTotalAbaixoDoRecebidoException(novoTotal, recebido);
+        }
+
         verificarDisponibilidade(usuarioId, inicio, minutos, agendamento.getId());
 
         agendamento.setCliente(cliente);
@@ -177,10 +206,104 @@ public class AgendamentoService {
         return alterarStatus(id, AgendamentoStatus.CONCLUIDO, null);
     }
 
-    /** Cancela sem excluir fisicamente; o horário é liberado porque CANCELADO não bloqueia. */
+    /**
+     * Cancela sem excluir fisicamente; o horário é liberado porque CANCELADO não bloqueia. Sem
+     * estornos: só cancela se não houver valor líquido recebido. Segue as mesmas regras de
+     * idempotência de cancelarComEstornos (chave obrigatória).
+     */
     @Transactional
-    public AgendamentoResultado cancelar(Long id, String motivo) {
-        return alterarStatus(id, AgendamentoStatus.CANCELADO, normalizarTexto(motivo));
+    public AgendamentoResultado cancelar(Long id, String motivo, UUID chave) {
+        return cancelarComEstornos(id, new AgendamentoCancelamentoComando(motivo, List.of()), chave).agendamento();
+    }
+
+    /** Receitas pagas do agendamento com o que já foi estornado e o que ainda pode ser. */
+    @Transactional(readOnly = true)
+    public List<ReceitaEstornavel> receitasEstornaveis(Long id) {
+        Long usuarioId = usuarioAtual.id();
+        Agendamento agendamento = agendamentoDaUsuaria(usuarioId, id);
+        return financeiro.receitasEstornaveis(usuarioId, agendamento.getId());
+    }
+
+    /**
+     * Cancelamento atômico: estornos, baixa das receitas pendentes e mudança de status na mesma
+     * transação. Qualquer falha desfaz tudo. A operação inteira é idempotente pela chave
+     * (sempre obrigatória, com ou sem estornos): a repetição idêntica devolve o resultado original sem
+     * gravar nada; a mesma chave com outro pedido é conflito.
+     */
+    @Transactional
+    public AgendamentoCancelamentoResultado cancelarComEstornos(Long id, AgendamentoCancelamentoComando comando,
+            UUID chave) {
+        Long usuarioId = usuarioAtual.id();
+        String motivo = normalizarTexto(comando.motivo());
+        List<EstornoSolicitado> solicitados = comando.estornos();
+        if (chave == null) {
+            throw new AgendamentoInvalidoException("O cabeçalho Idempotency-Key é obrigatório.");
+        }
+        String impressao = impressaoDoCancelamento(id, motivo, solicitados);
+
+        // 1. lock da usuária
+        Usuario usuaria = agendaBloqueio.bloquear(usuarioId);
+
+        // A repetição é reconhecida antes de validar o status, que já reflete o cancelamento original
+        var jaExecutada = idempotencia.buscar(usuarioId, chave);
+        if (jaExecutada.isPresent()) {
+            var registro = jaExecutada.get();
+            if (!OPERACAO_CANCELAR.equals(registro.operacao()) || !id.equals(registro.recursoId())
+                    || !impressao.equals(registro.impressao())) {
+                throw new ChaveIdempotenciaReutilizadaException();
+            }
+            Agendamento cancelado = agendamentoDaUsuaria(usuarioId, id);
+            return new AgendamentoCancelamentoResultado(
+                    paraResultado(cancelado, itensDe(cancelado.getId(), usuarioId)),
+                    financeiro.estornosDaOperacao(usuarioId, chave, solicitados.size()),
+                    financeiro.receitasPendentesCanceladas(usuarioId, cancelado.getId()),
+                    true);
+        }
+
+        // 2. trava e relê o agendamento; 3. o status precisa permitir o cancelamento
+        Agendamento agendamento = agendamentoRepository.findComBloqueioByIdAndUsuarioId(id, usuarioId)
+                .orElseThrow(AgendamentoNaoEncontradoException::new);
+        AgendamentoStatus anterior = agendamento.getStatus();
+        if (!TRANSICOES.get(anterior).contains(AgendamentoStatus.CANCELADO)) {
+            throw new TransicaoStatusInvalidaException(anterior, AgendamentoStatus.CANCELADO);
+        }
+
+        // 4 e 5. valida os estornos contra as receitas pagas do agendamento e os registra
+        List<EstornoRegistrado> estornos = financeiro.registrarEstornos(usuarioId, agendamento.getId(),
+                solicitados, chave);
+
+        // 6 e 7. todo o valor recebido precisa ter sido devolvido
+        BigDecimal liquido = recebimentos.valorLiquidoRecebido(usuarioId, agendamento.getId());
+        if (liquido.signum() != 0) {
+            throw new AgendamentoComValorRecebidoException(liquido);
+        }
+
+        // 8. baixa das receitas pendentes
+        List<Long> pendentes = financeiro.cancelarReceitasPendentes(usuarioId, agendamento.getId());
+
+        // 9 e 10. status e histórico do agendamento
+        agendamento.setStatus(AgendamentoStatus.CANCELADO);
+        agendamento.setDataCancelamento(clock.instant().truncatedTo(ChronoUnit.MICROS));
+        agendamentoRepository.saveAndFlush(agendamento);
+        registrarHistorico(agendamento, anterior, AgendamentoStatus.CANCELADO, motivo, usuaria);
+
+        idempotencia.registrar(usuarioId, chave, OPERACAO_CANCELAR, impressao, agendamento.getId());
+        return new AgendamentoCancelamentoResultado(
+                paraResultado(agendamento, itensDe(agendamento.getId(), usuarioId)), estornos, pendentes, false);
+    }
+
+    // Parte canônica do pedido: o que muda o resultado entra na impressão digital da chave
+    private String impressaoDoCancelamento(Long id, String motivo, List<EstornoSolicitado> estornos) {
+        List<String> partes = new ArrayList<>();
+        partes.add(OPERACAO_CANCELAR);
+        partes.add(String.valueOf(id));
+        partes.add(motivo == null ? "" : motivo);
+        for (EstornoSolicitado e : estornos) {
+            String valor = e.valorEstorno() == null ? "" : e.valorEstorno().stripTrailingZeros().toPlainString();
+            partes.add(e.receitaId() + "|" + valor + "|" + e.dataPagamentoEstorno() + "|"
+                    + e.formaPagamentoEstorno());
+        }
+        return IdempotenciaOperacoes.impressao(partes);
     }
 
     private AgendamentoResultado alterarStatus(Long id, AgendamentoStatus novo, String motivo) {

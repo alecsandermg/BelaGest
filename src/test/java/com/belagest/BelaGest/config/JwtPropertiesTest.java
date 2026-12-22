@@ -1,13 +1,15 @@
 package com.belagest.BelaGest.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assumptions.assumeThat;
 
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 
@@ -86,33 +88,40 @@ class JwtPropertiesTest {
 		assertThat(properties.toString()).doesNotContain(SEGREDO_VALIDO);
 	}
 
-	@Test
-	void perfilProdFalhaSemJwtSecretNoAmbiente() {
-		assumeThat(System.getenv("JWT_SECRET")).isNull();
-
-		new ApplicationContextRunner()
+	/** Carrega os arquivos de um perfil ignorando as variáveis de ambiente desta máquina. */
+	private ApplicationContextRunner perfil(String nome, String... propriedades) {
+		return new ApplicationContextRunner()
+				.withInitializer(context -> context.getEnvironment().getPropertySources()
+						.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME))
 				.withInitializer(new ConfigDataApplicationContextInitializer())
 				.withUserConfiguration(JwtConfig.class)
-				.withPropertyValues("spring.profiles.active=prod")
-				.run(context -> {
-					assertThat(context).hasFailed();
-					assertThat(mensagens(context.getStartupFailure())).contains("belagest.jwt.secret");
-				});
+				.withPropertyValues("spring.profiles.active=" + nome)
+				.withPropertyValues(propriedades);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "dev", "prod" })
+	void perfilFalhaSemJwtSecret(String nome) {
+		perfil(nome).run(context -> {
+			assertThat(context).hasFailed();
+			assertThat(mensagens(context.getStartupFailure())).contains("belagest.jwt.secret");
+		});
 	}
 
 	@Test
-	void perfilDevIniciaComSegredoFicticioLocal() {
-		assumeThat(System.getenv("JWT_SECRET")).isNull();
+	void perfilDevIniciaComOsSegredosDoAmbiente() {
+		perfil("dev", "JWT_SECRET=" + SEGREDO_VALIDO, "DB_PASSWORD=senha-ficticia").run(context -> {
+			assertThat(context).hasNotFailed();
+			assertThat(context.getBean(JwtProperties.class).secret()).isEqualTo(SEGREDO_VALIDO);
+			assertThat(context.getEnvironment().getProperty("spring.datasource.password"))
+					.isEqualTo("senha-ficticia");
+		});
+	}
 
-		new ApplicationContextRunner()
-				.withInitializer(new ConfigDataApplicationContextInitializer())
-				.withUserConfiguration(JwtConfig.class)
-				.withPropertyValues("spring.profiles.active=dev")
-				.run(context -> {
-					assertThat(context).hasNotFailed();
-					assertThat(context.getBean(JwtProperties.class).accessTokenTtl())
-							.isEqualTo(Duration.ofMinutes(30));
-				});
+	@Test
+	void perfilDevNaoTemSenhaDeBancoPadrao() {
+		perfil("dev", "JWT_SECRET=" + SEGREDO_VALIDO).run(context -> assertThat(context.getEnvironment()
+				.getProperty("spring.datasource.password")).isEmpty());
 	}
 
 }

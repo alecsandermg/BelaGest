@@ -1,0 +1,76 @@
+@if (versaoCriada) {
+  <p class="message" role="status">Anamnese salva como versão {{ versaoCriada }}.</p>
+}
+
+@if (loading()) {
+  <p class="message" role="status">Carregando anamneses…</p>
+} @else if (error(); as message) {
+  <div class="failure" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+} @else if (historico().length === 0) {
+  <p class="message" role="status">Nenhuma anamnese registrada para esta cliente.</p>
+} @else {
+  <ul class="versions">
+    @for (item of historico(); track item.id) {
+      <li class="version">
+        <button
+          class="version__toggle"
+          type="button"
+          [attr.aria-expanded]="aberta() === item.versao"
+          [attr.aria-controls]="aberta() === item.versao ? 'anamnese-' + item.versao : null"
+          (click)="alternar(item.versao)"
+        >
+          <span class="version__title">Versão {{ item.versao }}</span>
+          <span class="message"
+            >Confirmada em {{ item.dataConfirmacao | date: 'dd/MM/yyyy HH:mm' }}</span
+          >
+          <span class="version__action">{{ aberta() === item.versao ? 'Fechar' : 'Ver' }}</span>
+        </button>
+
+        @if (aberta() === item.versao) {
+          <div class="record" [id]="'anamnese-' + item.versao">
+            @if (erroDetalhe(); as message) {
+              <div class="failure" role="alert">
+                <p>{{ message }}</p>
+                <button class="btn btn--secondary" type="button" (click)="abrir(item.versao)">
+                  Tentar novamente
+                </button>
+              </div>
+            } @else if (detalhe(); as ficha) {
+              <p class="message">Somente leitura.</p>
+              <dl class="answers">
+                @for (resposta of ficha.respostas; track resposta.codigoPergunta) {
+                  <div>
+                    <dt>{{ resposta.pergunta }}</dt>
+                    <dd>{{ resposta.resposta }}</dd>
+                    @if (resposta.detalhes) {
+                      <dd class="message">Detalhes: {{ resposta.detalhes }}</dd>
+                    }
+                  </div>
+                }
+              </dl>
+              <dl class="answers answers--meta">
+                <div>
+                  <dt>Declaração de veracidade</dt>
+                  <dd>{{ ficha.declaracaoVeracidade ? 'Confirmada' : 'Não confirmada' }}</dd>
+                </div>
+                <div>
+                  <dt>Versão do aviso de privacidade</dt>
+                  <dd>{{ ficha.versaoAvisoPrivacidade }}</dd>
+                </div>
+                <div>
+                  <dt>Enviada em</dt>
+                  <dd>{{ ficha.dataEnvio | date: 'dd/MM/yyyy HH:mm' }}</dd>
+                </div>
+              </dl>
+            } @else {
+              <p class="message" role="status">Carregando versão {{ item.versao }}…</p>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

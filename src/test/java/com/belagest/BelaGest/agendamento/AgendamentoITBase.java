@@ -67,6 +67,7 @@ abstract class AgendamentoITBase {
 	@AfterEach
 	void limpar() {
 		SecurityContextHolder.clearContext();
+		jdbc.update("DELETE FROM operacao_idempotente");
 		jdbc.update("DELETE FROM agendamento_status_historico");
 		jdbc.update("DELETE FROM agendamento_servico");
 		jdbc.update("DELETE FROM agendamento");

@@ -22,7 +22,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.belagest.BelaGest.agendamento.AgendaBloqueio;
+import com.belagest.BelaGest.shared.AgendaBloqueio;
 import com.belagest.BelaGest.agendamento.AgendamentoServicoSincronizador;
 import com.belagest.BelaGest.auth.UsuarioAtual;
 import com.belagest.BelaGest.servico.dto.ServicoRequest;

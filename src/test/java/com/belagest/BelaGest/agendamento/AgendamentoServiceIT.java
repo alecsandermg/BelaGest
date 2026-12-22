@@ -183,7 +183,7 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 	void agendamentosCanceladosEConcluidosNaoBloqueiamEConfirmadosBloqueiam() {
 		Servico hora = criarServico(ana, "Hora", "10.00", 60);
 		Long cancelado = service.criar(comando(clienteAna, em(30, 10, 0), hora)).id();
-		service.cancelar(cancelado, null);
+		service.cancelar(cancelado, null, java.util.UUID.randomUUID());
 		Long concluido = service.criar(comando(clienteAna, em(31, 10, 0), hora)).id();
 		service.confirmar(concluido);
 		service.concluir(concluido);
@@ -318,7 +318,7 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 		service.confirmar(concluido);
 		service.concluir(concluido);
 		Long cancelado = service.criar(comando(clienteAna, em(31, 10, 0), hora)).id();
-		service.cancelar(cancelado, "Desistiu");
+		service.cancelar(cancelado, "Desistiu", java.util.UUID.randomUUID());
 
 		assertThatThrownBy(() -> service.atualizar(concluido, comando(clienteAna, em(33, 10, 0), hora)))
 				.isInstanceOf(AgendamentoNaoEditavelException.class);
@@ -365,7 +365,7 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 				service.confirmar(id);
 				service.concluir(id);
 			}
-			case CANCELADO -> service.cancelar(id, null);
+			case CANCELADO -> service.cancelar(id, null, java.util.UUID.randomUUID());
 			default -> {
 			}
 		}
@@ -376,7 +376,7 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 		return switch (destino) {
 			case CONFIRMADO -> service.confirmar(id);
 			case CONCLUIDO -> service.concluir(id);
-			case CANCELADO -> service.cancelar(id, null);
+			case CANCELADO -> service.cancelar(id, null, java.util.UUID.randomUUID());
 			default -> throw new IllegalArgumentException();
 		};
 	}
@@ -438,9 +438,9 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 		Long motivoEmBranco = service.criar(comando(clienteAna, em(32, 10, 0), hora)).id();
 		Instant antes = Instant.now().minusSeconds(1);
 
-		AgendamentoResultado r = service.cancelar(comMotivo, "  Cliente desistiu  ");
-		service.cancelar(semMotivo, null);
-		service.cancelar(motivoEmBranco, "   ");
+		AgendamentoResultado r = service.cancelar(comMotivo, "  Cliente desistiu  ", java.util.UUID.randomUUID());
+		service.cancelar(semMotivo, null, java.util.UUID.randomUUID());
+		service.cancelar(motivoEmBranco, "   ", java.util.UUID.randomUUID());
 
 		Instant depois = Instant.now().plusSeconds(1);
 		assertThat(r.status()).isEqualTo(AgendamentoStatus.CANCELADO);
@@ -511,7 +511,7 @@ class AgendamentoServiceIT extends AgendamentoITBase {
 				.isInstanceOf(AgendamentoNaoEncontradoException.class);
 		assertThatThrownBy(() -> service.confirmar(idAna)).isInstanceOf(AgendamentoNaoEncontradoException.class);
 		assertThatThrownBy(() -> service.concluir(idAna)).isInstanceOf(AgendamentoNaoEncontradoException.class);
-		assertThatThrownBy(() -> service.cancelar(idAna, "x")).isInstanceOf(AgendamentoNaoEncontradoException.class);
+		assertThatThrownBy(() -> service.cancelar(idAna, "x", java.util.UUID.randomUUID())).isInstanceOf(AgendamentoNaoEncontradoException.class);
 		assertThatThrownBy(() -> service.listarPorCliente(clienteAna.getId()))
 				.isInstanceOf(ClienteNaoEncontradoException.class);
 		assertThatThrownBy(() -> service.criar(comando(clienteAna, em(31, 10, 0), daBia)))

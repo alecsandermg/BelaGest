@@ -141,7 +141,7 @@ class CorsIT {
 
 		assertThat(configuration.getAllowedOrigins()).containsExactly(ORIGEM_ANGULAR);
 		assertThat(configuration.getAllowedMethods()).containsExactlyInAnyOrder("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
-		assertThat(configuration.getAllowedHeaders()).containsExactlyInAnyOrder("Authorization", "Content-Type", "Accept");
+		assertThat(configuration.getAllowedHeaders()).containsExactlyInAnyOrder("Authorization", "Content-Type", "Accept", "Idempotency-Key");
 		assertThat(configuration.getAllowCredentials()).isFalse();
 		assertThat(configuration.getExposedHeaders()).isNullOrEmpty();
 	}

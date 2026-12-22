@@ -82,6 +82,7 @@ class AgendamentoControllerIT {
 
 	@AfterEach
 	void limpar() {
+		jdbc.update("DELETE FROM operacao_idempotente");
 		jdbc.update("DELETE FROM agendamento_status_historico");
 		jdbc.update("DELETE FROM agendamento_servico");
 		jdbc.update("DELETE FROM agendamento");
@@ -118,6 +119,10 @@ class AgendamentoControllerIT {
 		RestTestClient.RequestBodySpec spec = client.method(metodo).uri(uri);
 		if (token != null) {
 			spec = spec.header("Authorization", "Bearer " + token);
+		}
+		// O cancelamento exige Idempotency-Key também pela rota de status
+		if (metodo == HttpMethod.PATCH && corpo != null && corpo.contains("\"CANCELADO\"")) {
+			spec = spec.header("Idempotency-Key", java.util.UUID.randomUUID().toString());
 		}
 		if (corpo != null) {
 			spec = spec.contentType(MediaType.APPLICATION_JSON);

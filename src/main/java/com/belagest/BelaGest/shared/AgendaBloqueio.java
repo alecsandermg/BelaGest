@@ -1,4 +1,4 @@
-package com.belagest.BelaGest.agendamento;
+package com.belagest.BelaGest.shared;
 
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Component;
@@ -9,10 +9,10 @@ import com.belagest.BelaGest.usuario.Usuario;
 import com.belagest.BelaGest.usuario.UsuarioRepository;
 
 /**
- * Serializa todas as operações de agenda de uma mesma usuária com um lock de linha
+ * Serializa todas as operações de agenda e financeiras de uma mesma usuária com um lock de linha
  * (SELECT ... FOR UPDATE) na linha dela em usuario. É sempre o primeiro lock adquirido
- * por qualquer operação que altera agendamentos, serviços ou disponibilidade, o que
- * mantém uma ordem única de aquisição e evita deadlocks.
+ * por qualquer operação que altera agendamentos, serviços, disponibilidade ou valores recebidos,
+ * o que mantém uma ordem única de aquisição e evita deadlocks.
  */
 @Component
 public class AgendaBloqueio {

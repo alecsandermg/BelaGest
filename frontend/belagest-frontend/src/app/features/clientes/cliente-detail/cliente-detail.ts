@@ -2,12 +2,13 @@ import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AnamneseHistorico } from '../anamnese/anamnese-historico';
 import { Cliente } from '../cliente.model';
 import { ClienteService, mensagemDeErro } from '../cliente.service';
 
 @Component({
   selector: 'app-cliente-detail',
-  imports: [DatePipe, RouterLink],
+  imports: [AnamneseHistorico, DatePipe, RouterLink],
   templateUrl: './cliente-detail.html',
   styleUrl: './cliente-detail.scss',
 })

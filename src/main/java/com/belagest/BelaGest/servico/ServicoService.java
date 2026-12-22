@@ -6,7 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.belagest.BelaGest.agendamento.AgendaBloqueio;
+import com.belagest.BelaGest.shared.AgendaBloqueio;
 import com.belagest.BelaGest.agendamento.AgendamentoServicoSincronizador;
 import com.belagest.BelaGest.auth.UsuarioAtual;
 import com.belagest.BelaGest.servico.dto.ServicoRequest;

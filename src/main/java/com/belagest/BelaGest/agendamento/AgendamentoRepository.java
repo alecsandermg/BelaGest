@@ -4,9 +4,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 public interface AgendamentoRepository extends Repository<Agendamento, Long> {
 
@@ -15,6 +18,12 @@ public interface AgendamentoRepository extends Repository<Agendamento, Long> {
     <S extends Agendamento> S saveAndFlush(S agendamento);
 
     Optional<Agendamento> findByIdAndUsuarioId(Long id, Long usuarioId);
+
+    /** Relê a linha do agendamento travada (SELECT ... FOR UPDATE); só vale dentro de uma transação. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Agendamento a where a.id = :id and a.usuario.id = :usuarioId")
+    Optional<Agendamento> findComBloqueioByIdAndUsuarioId(@Param("id") Long id,
+            @Param("usuarioId") Long usuarioId);
 
     // O intervalo é semiaberto: inicio inclusivo, fim exclusivo.
     List<Agendamento> findByUsuarioIdAndDataHoraInicioGreaterThanEqualAndDataHoraInicioLessThanOrderByDataHoraInicioAscIdAsc(

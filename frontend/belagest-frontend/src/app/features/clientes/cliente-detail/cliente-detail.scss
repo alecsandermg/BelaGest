@@ -73,16 +73,6 @@
   white-space: pre-wrap;
 }
 
-.placeholder {
-  margin: 0;
-  padding: var(--space-5);
-  border: 1px dashed var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
 .state {
   display: flex;
   flex-direction: column;

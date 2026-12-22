@@ -1,0 +1,171 @@
+<section class="periodo card" aria-labelledby="periodo-title">
+  <h2 id="periodo-title" class="card__title">Período</h2>
+  <form class="periodo__form" (submit)="$event.preventDefault()" novalidate>
+    <div class="periodo__campo">
+      <label class="form-label" for="periodo-inicio">Data de início</label>
+      <input
+        id="periodo-inicio"
+        class="form-control"
+        type="date"
+        name="inicio"
+        [value]="inicio()"
+        [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+        [attr.aria-describedby]="erroPeriodo() ? 'periodo-erro' : null"
+        (change)="alterarInicio($event)"
+      />
+    </div>
+    <div class="periodo__campo">
+      <label class="form-label" for="periodo-fim">Data de fim</label>
+      <input
+        id="periodo-fim"
+        class="form-control"
+        type="date"
+        name="fim"
+        [value]="fim()"
+        [attr.aria-invalid]="erroPeriodo() ? 'true' : null"
+        [attr.aria-describedby]="erroPeriodo() ? 'periodo-erro' : null"
+        (change)="alterarFim($event)"
+      />
+    </div>
+    <button class="btn btn--secondary" type="button" (click)="voltarAoMesAtual()">Mês atual</button>
+  </form>
+  @if (erroPeriodo(); as mensagem) {
+    <p id="periodo-erro" class="form-error" role="alert">{{ mensagem }}</p>
+  }
+</section>
+
+<section class="resumo" aria-labelledby="resumo-title">
+  <h2 id="resumo-title" class="resumo__title">
+    Resumo do período
+    @if (periodoExibido()) {
+      <span class="resumo__periodo">{{ periodoExibido() }}</span>
+    }
+  </h2>
+
+  @if (resumoError(); as mensagem) {
+    <div class="state state--error" role="alert">
+      <p>{{ mensagem }}</p>
+      <button
+        class="btn btn--secondary"
+        type="button"
+        aria-label="Tentar carregar o resumo financeiro novamente"
+        (click)="recarregarResumo()"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else {
+    <dl class="cartoes" [attr.aria-busy]="resumoLoading()">
+      @for (cartao of cartoes(); track cartao.id) {
+        <div class="cartao" [class.cartao--destaque]="cartao.destaque" [attr.data-cartao]="cartao.id">
+          <dt class="cartao__rotulo">{{ cartao.rotulo }}</dt>
+          <dd class="cartao__valor" [class.cartao__valor--negativo]="cartao.valor !== null && cartao.valor < 0">
+            @if (resumoLoading()) {
+              <span aria-hidden="true">…</span>
+              <span class="sr-only">Carregando</span>
+            } @else if (cartao.valor !== null) {
+              {{ formatarMoeda(cartao.valor) }}
+            }
+          </dd>
+          <dd class="cartao__ajuda">
+            {{ cartao.ajuda }}
+            @if (!resumoLoading() && cartao.situacao) {
+              <strong class="cartao__situacao">{{ cartao.situacao }}</strong>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+</section>
+
+<div class="paineis">
+  <section class="card" aria-labelledby="categorias-title">
+    <h2 id="categorias-title" class="card__title">Categorias</h2>
+    @if (categoriasLoading()) {
+      <div class="state" role="status"><p>Carregando categorias…</p></div>
+    } @else if (categoriasError(); as mensagem) {
+      <div class="state state--error" role="alert">
+        <p>{{ mensagem }}</p>
+        <button
+          class="btn btn--secondary"
+          type="button"
+          aria-label="Tentar carregar o relatório de categorias novamente"
+          (click)="recarregarCategorias()"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (gruposCategorias().length === 0) {
+      <div class="state">
+        <p class="state__title">Nenhuma movimentação paga no período</p>
+        <p>Receitas, despesas e estornos pagos aparecerão aqui por categoria.</p>
+      </div>
+    } @else {
+      @for (grupo of gruposCategorias(); track grupo.id) {
+        <section class="grupo" [attr.aria-labelledby]="'grupo-' + grupo.id">
+          <h3 id="{{ 'grupo-' + grupo.id }}" class="grupo__titulo">{{ grupo.titulo }}</h3>
+          <ul class="barras">
+            @for (linha of grupo.linhas; track linha.id) {
+              <li class="barra" [attr.data-grupo]="grupo.id">
+                <div class="barra__texto">
+                  <span class="barra__nome">{{ linha.nome }}</span>
+                  <span class="barra__valor">{{ formatarMoeda(linha.valor) }}</span>
+                </div>
+                <div class="barra__trilho" aria-hidden="true">
+                  <div class="barra__preenchimento barra__preenchimento--{{ grupo.id }}" [style.width.%]="linha.percentual"></div>
+                </div>
+                @if (linha.detalhe) {
+                  <p class="barra__detalhe">{{ linha.detalhe }}</p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  </section>
+
+  <section class="card" aria-labelledby="pendencias-title">
+    <h2 id="pendencias-title" class="card__title">Contas em aberto</h2>
+    @if (pendenciasLoading()) {
+      <div class="state" role="status"><p>Carregando contas em aberto…</p></div>
+    } @else if (pendenciasError(); as mensagem) {
+      <div class="state state--error" role="alert">
+        <p>{{ mensagem }}</p>
+        <button
+          class="btn btn--secondary"
+          type="button"
+          aria-label="Tentar carregar as contas a receber e a pagar novamente"
+          (click)="carregarPendencias()"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    } @else {
+      @for (grupo of pendenciasExibidas(); track grupo.id) {
+        <section class="pendencias" [attr.aria-labelledby]="'pend-' + grupo.id" [attr.data-pendencias]="grupo.id">
+          <h3 id="{{ 'pend-' + grupo.id }}" class="grupo__titulo">{{ grupo.titulo }}</h3>
+          <dl class="pendencias__lista">
+            @for (linha of grupo.linhas; track linha.rotulo) {
+              <div class="pendencias__linha">
+                <dt>{{ linha.rotulo }}</dt>
+                <dd>
+                  @if (linha.quantidade === 0) {
+                    Nenhum lançamento
+                  } @else {
+                    {{ rotuloQuantidade(linha.quantidade) }}
+                    @if (linha.total !== null) {
+                      · <strong>{{ formatarMoeda(linha.total) }}</strong>
+                    }
+                  }
+                </dd>
+              </div>
+            }
+          </dl>
+          <a class="pendencias__link" [routerLink]="grupo.caminho">{{ grupo.linhaDoLink }}</a>
+        </section>
+      }
+    }
+  </section>
+</div>

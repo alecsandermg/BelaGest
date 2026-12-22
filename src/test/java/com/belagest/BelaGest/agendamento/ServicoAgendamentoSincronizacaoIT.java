@@ -47,7 +47,7 @@ class ServicoAgendamentoSincronizacaoIT extends AgendamentoITBase {
 
 	private Long cancelado(int dia, int hora) {
 		Long id = agendar(dia, hora);
-		service.cancelar(id, null);
+		service.cancelar(id, null, java.util.UUID.randomUUID());
 		return id;
 	}
 

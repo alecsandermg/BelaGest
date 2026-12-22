@@ -25,6 +25,14 @@ describe('app routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Acesse sua conta');
   });
 
+  it('keeps /cadastro public', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/cadastro');
+
+    expect(router.url).toBe('/cadastro');
+    expect(harness.routeNativeElement?.textContent).toContain('Criar conta');
+  });
+
   it('redirects unauthenticated access to /dashboard to /login with returnUrl', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/dashboard');
@@ -41,7 +49,7 @@ describe('app routes', () => {
     expect(harness.routeNativeElement?.textContent).toContain('Dashboard');
   });
 
-  it.each(['/clientes', '/clientes/novo', '/clientes/1', '/clientes/1/editar', '/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar', '/agendamentos', '/agendamentos/novo', '/agendamentos/1/editar'])(
+  it.each(['/clientes', '/clientes/novo', '/clientes/1', '/clientes/1/editar', '/clientes/1/anamneses/nova', '/servicos', '/servicos/novo', '/servicos/1', '/servicos/1/editar', '/agendamentos', '/agendamentos/novo', '/agendamentos/1/editar'])(
     'protects %s with the auth guard',
     async (url) => {
       const harness = await RouterTestingHarness.create();
@@ -51,22 +59,95 @@ describe('app routes', () => {
     },
   );
 
-  it.each(['/financeiro'])(
-    'protects %s and shows the placeholder inside the layout when authenticated',
-    async (url) => {
-      const harness = await RouterTestingHarness.create();
-      await harness.navigateByUrl(url);
-      expect(router.url).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+  it.each([
+    '/financeiro',
+    '/financeiro/lancamentos',
+    '/financeiro/a-receber',
+    '/financeiro/a-pagar',
+    '/financeiro/categorias',
+    '/financeiro/despesas-recorrentes',
+  ])('protects %s with the auth guard', async (url) => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
 
-      session.start('jwt', 1800);
-      await harness.navigateByUrl(url);
-      const text = harness.routeNativeElement?.textContent;
+    expect(router.url).toBe(`/login?returnUrl=${encodeURIComponent(url)}`);
+  });
 
-      expect(router.url).toBe(url);
-      expect(text).toContain('Em desenvolvimento');
-      expect(harness.routeNativeElement?.querySelector('nav')).not.toBeNull();
-    },
-  );
+  it('shows the financial overview at /financeiro inside the layout, with the section navigation', async () => {
+    session.start('jwt', 1800);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/financeiro');
+    const root = harness.routeNativeElement!;
+
+    expect(router.url).toBe('/financeiro');
+    expect(root.querySelector('h1')!.textContent).toBe('Financeiro');
+    expect(root.querySelector('nav[aria-label="Seções do financeiro"]')).not.toBeNull();
+    expect(root.querySelector('#periodo-inicio')).not.toBeNull();
+    const links = Array.from(root.querySelectorAll('nav[aria-label="Seções do financeiro"] a'));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/financeiro',
+      '/financeiro/lancamentos',
+      '/financeiro/a-receber',
+      '/financeiro/a-pagar',
+      '/financeiro/categorias',
+      '/financeiro/despesas-recorrentes',
+    ]);
+    expect(root.querySelector('nav[aria-label="Seções do financeiro"] a[aria-current="page"]')!.textContent).toContain(
+      'Visão geral',
+    );
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true).forEach((req) => {
+      if (!req.cancelled) req.flush(null, { status: 500, statusText: 'Error' });
+    });
+  });
+
+  it.each([
+    ['/financeiro/a-receber', 'Contas a receber', '/api/lancamentos/a-receber'],
+    ['/financeiro/a-pagar', 'Contas a pagar', '/api/lancamentos/a-pagar'],
+    ['/financeiro/categorias', 'Categorias', '/api/categorias-financeiras'],
+    ['/financeiro/despesas-recorrentes', 'Despesas recorrentes', '/api/despesas-recorrentes'],
+  ])('shows %s inside the layout and the financial section, calling its own API', async (url, titulo, api) => {
+    session.start('jwt', 1800);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const root = harness.routeNativeElement!;
+
+    expect(router.url).toBe(url);
+    expect(root.querySelector('h1')!.textContent).toBe(titulo);
+    expect(root.textContent).not.toContain('Em desenvolvimento');
+    expect(root.querySelector('nav[aria-label="Navegação principal"]')).not.toBeNull();
+    expect(root.querySelector('nav[aria-label="Seções do financeiro"] a[aria-current="page"]')!.getAttribute('href')).toBe(url);
+    expect(root.querySelector('nav[aria-label="Navegação principal"] a[aria-current="page"]')!.textContent).toContain('Financeiro');
+    const http = TestBed.inject(HttpTestingController);
+    const pendentes = http.match(() => true);
+    expect(pendentes.some((r) => r.request.url.includes(api))).toBe(true);
+    pendentes.forEach((r) => {
+      if (!r.cancelled) r.flush(null, { status: 500, statusText: 'Error' });
+    });
+  });
+
+  it.each([
+    ['/financeiro/lancamentos', 'Lançamentos', '/api/lancamentos'],
+    ['/financeiro/lancamentos/novo', 'Novo lançamento', '/api/categorias-financeiras'],
+    ['/financeiro/lancamentos/1', 'Lançamento', '/api/lancamentos/1'],
+    ['/financeiro/lancamentos/1/editar', 'Editar lançamento', '/api/lancamentos/1'],
+  ])('shows %s inside the layout, the financial section and the transactions tab', async (url, titulo, api) => {
+    session.start('jwt', 1800);
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    const root = harness.routeNativeElement!;
+
+    expect(router.url).toBe(url);
+    expect(root.querySelector('h1')!.textContent).toBe(titulo);
+    expect(root.querySelector('nav[aria-label="Navegação principal"] a[aria-current="page"]')!.textContent).toContain('Financeiro');
+    expect(root.querySelector('nav[aria-label="Seções do financeiro"] a[aria-current="page"]')!.textContent).toContain('Lançamentos');
+    const http = TestBed.inject(HttpTestingController);
+    const pendentes = http.match(() => true);
+    expect(pendentes.some((r) => r.request.url.includes(api))).toBe(true);
+    pendentes.forEach((r) => {
+      if (!r.cancelled) r.flush(null, { status: 500, statusText: 'Error' });
+    });
+  });
 
   it.each(['/agendamentos', '/agendamentos/novo', '/agendamentos/1/editar'])(
     'shows %s inside the authenticated layout',

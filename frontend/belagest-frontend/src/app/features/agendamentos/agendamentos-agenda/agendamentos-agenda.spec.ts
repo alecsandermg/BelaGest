@@ -64,6 +64,11 @@ describe('AgendamentosAgenda', () => {
     harness.detectChanges();
   };
   const semanaAtual = (body: Agendamento[]) => respond('2026-12-07', '2026-12-14', body);
+  // Every completed card on screen asks the API for what was already received
+  const semRecebimentos = () => {
+    http.expectOne(`${URL}/1/receitas-estornaveis`).flush([]);
+    harness.detectChanges();
+  };
   const click = (el: Element | null) => {
     (el as HTMLElement).click();
     harness.detectChanges();
@@ -238,6 +243,7 @@ describe('AgendamentosAgenda', () => {
           dataCancelamento: status === 'CANCELADO' ? '2026-12-09T18:45:00-03:00' : null,
         }),
       ]);
+      if (status === 'CONCLUIDO') semRecebimentos();
 
       expect(botao('Confirmar')).toBeNull();
       expect(botao('Concluir')).toBeNull();
@@ -275,28 +281,43 @@ describe('AgendamentosAgenda', () => {
     const req = http.expectOne(`${URL}/1/status`);
     expect(req.request.body).toEqual({ status: 'CONCLUIDO' });
     req.flush(comStatus(1, 'CONCLUIDO'));
-    harness.detectChanges();
+    semRecebimentos();
 
     expect(cards()[0].textContent).toContain('Registro histórico');
     expect(botao('Editar')).toBeNull();
   });
 
-  it('cancels with a reason', async () => {
+  const abrirCancelamento = (id: number, receitas: unknown[] = []) => {
+    click(botao('Cancelar'));
+    http.expectOne(`${URL}/${id}/receitas-estornaveis`).flush(receitas);
+    harness.detectChanges();
+  };
+
+  it('cancels through the dedicated atomic endpoint with a reason and an Idempotency-Key', async () => {
     await open();
     semanaAtual([comStatus(1, 'AGENDADO')]);
 
-    click(botao('Cancelar'));
+    abrirCancelamento(1);
     const campo = el().querySelector<HTMLTextAreaElement>('#motivo-1')!;
     campo.value = '  Cliente desistiu  ';
     campo.dispatchEvent(new Event('input'));
     click(botao('Confirmar cancelamento'));
 
-    const req = http.expectOne(`${URL}/1/status`);
-    expect(req.request.body).toEqual({ status: 'CANCELADO', motivo: 'Cliente desistiu' });
-    req.flush(comStatus(1, 'CANCELADO', { dataCancelamento: '2026-12-10T12:00:00-03:00' }));
+    http.expectNone(`${URL}/1/status`); // the legacy status endpoint is not used for cancelling
+    const req = http.expectOne(`${URL}/1/cancelamento`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ motivo: 'Cliente desistiu' });
+    expect(req.request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+    req.flush({
+      agendamento: comStatus(1, 'CANCELADO', { dataCancelamento: '2026-12-10T12:00:00-03:00' }),
+      estornos: [],
+      receitasPendentesCanceladas: [5],
+    });
     harness.detectChanges();
 
-    expect(el().querySelector('[role="status"]')?.textContent).toContain('Agendamento cancelado.');
+    const aviso = el().querySelector('[role="status"]')?.textContent ?? '';
+    expect(aviso).toContain('Agendamento cancelado.');
+    expect(aviso).toContain('1 receita pendente cancelada.');
     expect(cards()[0].textContent).toContain('Cancelado em 10/12/2026 12:00');
     expect(botao('Editar')).toBeNull();
   });
@@ -305,23 +326,23 @@ describe('AgendamentosAgenda', () => {
     await open();
     semanaAtual([comStatus(1, 'CONFIRMADO')]);
 
-    click(botao('Cancelar'));
+    abrirCancelamento(1);
     expect(el().textContent).toContain('Motivo do cancelamento (opcional)');
     click(botao('Confirmar cancelamento'));
 
-    const req = http.expectOne(`${URL}/1/status`);
-    expect(req.request.body).toEqual({ status: 'CANCELADO' });
-    expect('motivo' in req.request.body).toBe(false);
-    req.flush(comStatus(1, 'CANCELADO'));
+    const req = http.expectOne(`${URL}/1/cancelamento`);
+    expect(req.request.body).toEqual({});
+    req.flush({ agendamento: comStatus(1, 'CANCELADO'), estornos: [], receitasPendentesCanceladas: [] });
   });
 
   it('does not send anything when the cancellation is dismissed', async () => {
     await open();
     semanaAtual([comStatus(1, 'AGENDADO')]);
 
-    click(botao('Cancelar'));
+    abrirCancelamento(1);
     click(botao('Voltar'));
 
+    http.expectNone(`${URL}/1/cancelamento`);
     http.expectNone(`${URL}/1/status`);
     expect(el().querySelector('#motivo-1')).toBeNull();
     expect(botao('Cancelar')).not.toBeNull();
@@ -343,6 +364,7 @@ describe('AgendamentosAgenda', () => {
     expect(el().querySelector('[role="alert"]')?.textContent).toContain('Não é possível alterar');
     // the agenda is reloaded to match the server
     respond('2026-12-07', '2026-12-14', [comStatus(1, 'CONCLUIDO')]);
+    semRecebimentos();
     expect(cards()[0].querySelector('.badge')?.textContent).toContain('Concluído');
   });
 

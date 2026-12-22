@@ -1,0 +1,155 @@
+<main class="login">
+  <section class="login__brand">
+    <div class="login__brand-content">
+      <p class="login__logo">BelaGest</p>
+      <span class="login__rule" aria-hidden="true"></span>
+      <p class="login__tagline">Gestão elegante para quem cuida da beleza com excelência.</p>
+    </div>
+    <div class="login__art" aria-hidden="true">
+      <span class="login__art-arch"></span>
+      <span class="login__art-orb"></span>
+      <span class="login__art-petal"></span>
+    </div>
+  </section>
+
+  <section class="login__panel">
+    <form class="login__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <p class="login__logo login__logo--compact">BelaGest</p>
+      <h1>Criar conta</h1>
+      <p class="login__subtitle">Cadastre-se para organizar o seu negócio.</p>
+
+      @if (errorMessage(); as message) {
+        <p class="login__alert" role="alert">{{ message }}</p>
+      }
+
+      <div class="login__field">
+        <label class="form-label" for="nome">Nome completo</label>
+        <input
+          class="form-control"
+          id="nome"
+          type="text"
+          formControlName="nome"
+          autocomplete="name"
+          [attr.aria-invalid]="!!erro('nome')"
+          [attr.aria-describedby]="erro('nome') ? 'nome-error' : null"
+        />
+        @if (erro('nome'); as message) {
+          <p class="form-error" id="nome-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="nomeNegocio">Nome do negócio (opcional)</label>
+        <input
+          class="form-control"
+          id="nomeNegocio"
+          type="text"
+          formControlName="nomeNegocio"
+          autocomplete="organization"
+          [attr.aria-invalid]="!!erro('nomeNegocio')"
+          [attr.aria-describedby]="erro('nomeNegocio') ? 'nomeNegocio-error' : null"
+        />
+        @if (erro('nomeNegocio'); as message) {
+          <p class="form-error" id="nomeNegocio-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="email">E-mail</label>
+        <input
+          class="form-control"
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          (blur)="apararEmail()"
+          [attr.aria-invalid]="!!erro('email')"
+          [attr.aria-describedby]="erro('email') ? 'email-error' : null"
+        />
+        @if (erro('email'); as message) {
+          <p class="form-error" id="email-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="telefone">Telefone (opcional)</label>
+        <input
+          class="form-control"
+          id="telefone"
+          type="tel"
+          formControlName="telefone"
+          autocomplete="tel-national"
+          placeholder="(11) 99999-9999"
+          maxlength="20"
+          (blur)="formatar()"
+          [attr.aria-invalid]="!!erro('telefone')"
+          [attr.aria-describedby]="erro('telefone') ? 'telefone-error' : null"
+        />
+        @if (erro('telefone'); as message) {
+          <p class="form-error" id="telefone-error">{{ message }}</p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="senha">Senha</label>
+        <div class="login__password">
+          <input
+            class="form-control"
+            id="senha"
+            formControlName="senha"
+            autocomplete="new-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            [attr.aria-invalid]="!!erro('senha')"
+            [attr.aria-describedby]="erro('senha') ? 'senha-error' : 'senha-hint'"
+          />
+          <button
+            class="login__toggle"
+            type="button"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-pressed]="showPassword()"
+            aria-controls="senha confirmacao"
+          >
+            {{ showPassword() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+        @if (erro('senha'); as message) {
+          <p class="form-error" id="senha-error">{{ message }}</p>
+        } @else {
+          <p class="form-hint" id="senha-hint">Mínimo de 8 caracteres.</p>
+        }
+      </div>
+
+      <div class="login__field">
+        <label class="form-label" for="confirmacao">Confirmar senha</label>
+        <input
+          class="form-control"
+          id="confirmacao"
+          formControlName="confirmacao"
+          autocomplete="new-password"
+          [type]="showPassword() ? 'text' : 'password'"
+          [attr.aria-invalid]="!!erro('confirmacao')"
+          [attr.aria-describedby]="erro('confirmacao') ? 'confirmacao-error' : null"
+        />
+        @if (erro('confirmacao'); as message) {
+          <p class="form-error" id="confirmacao-error">{{ message }}</p>
+        }
+      </div>
+
+      <button
+        class="btn btn--primary login__submit"
+        type="submit"
+        [disabled]="loading()"
+        [attr.aria-busy]="loading()"
+      >
+        @if (loading()) {
+          <span class="login__spinner" aria-hidden="true"></span>
+          Criando conta...
+        } @else {
+          Criar conta
+        }
+      </button>
+
+      <p class="login__footer">Já tem uma conta? <a routerLink="/login">Entrar</a></p>
+    </form>
+  </section>
+</main>

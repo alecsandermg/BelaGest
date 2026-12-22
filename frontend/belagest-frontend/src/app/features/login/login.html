@@ -18,6 +18,12 @@
       <h1>Entrar</h1>
       <p class="login__subtitle">Acesse sua conta para continuar.</p>
 
+      @if (contaCriada) {
+        <p class="login__success" role="status">
+          Conta criada com sucesso. Entre com seu e-mail e senha.
+        </p>
+      }
+
       @if (errorMessage(); as message) {
         <p class="login__alert" role="alert">{{ message }}</p>
       }
@@ -85,6 +91,8 @@
           Entrar
         }
       </button>
+
+      <p class="login__footer">Ainda não tem conta? <a routerLink="/cadastro">Criar conta</a></p>
     </form>
   </section>
 </main>

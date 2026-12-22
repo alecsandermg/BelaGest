@@ -1,0 +1,81 @@
+:host {
+  display: block;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.failure {
+  color: var(--color-danger);
+}
+
+.versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version + .version {
+  margin-top: var(--space-3);
+}
+
+.version__toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+.version__title {
+  font-weight: 600;
+}
+
+.version__action {
+  margin-left: auto;
+  color: var(--color-action-strong);
+  font-weight: 600;
+}
+
+.record {
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.answers {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0;
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+}
+
+.answers--meta {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}

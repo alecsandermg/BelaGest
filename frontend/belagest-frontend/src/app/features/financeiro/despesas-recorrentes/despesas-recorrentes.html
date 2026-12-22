@@ -1,0 +1,267 @@
+<header class="page-header">
+  <div>
+    <h2>Despesas recorrentes</h2>
+    <p class="subtitle">
+      Despesas mensais geradas automaticamente como pendentes, alguns dias antes do vencimento.
+    </p>
+  </div>
+  <button class="btn btn--primary" type="button" (click)="novo()">Nova despesa recorrente</button>
+</header>
+
+@if (mensagem(); as texto) {
+  <p class="success" role="status">{{ texto }}</p>
+}
+
+@if (formAberto() !== null) {
+  <form
+    class="card form"
+    [formGroup]="form"
+    (submit)="$event.preventDefault(); salvar()"
+    novalidate
+    aria-labelledby="form-titulo"
+  >
+    <h3 id="form-titulo" class="card__title">
+      {{ formAberto() === 'novo' ? 'Nova despesa recorrente' : 'Editar despesa recorrente' }}
+    </h3>
+    @if (erroForm(); as texto) {
+      <p class="alert" role="alert">{{ texto }}</p>
+    }
+    @if (formAberto() !== 'novo') {
+      <p class="form-hint">
+        Alterações valem para as próximas ocorrências; despesas já geradas não são modificadas.
+      </p>
+    }
+    @if (categoriasErro()) {
+      <p class="alert" role="alert">Não foi possível carregar as categorias de despesa.</p>
+    }
+
+    <div class="form__grade">
+      <div class="field form__largo">
+        <label class="form-label" for="rec-descricao">Descrição *</label>
+        <input
+          id="rec-descricao"
+          class="form-control"
+          type="text"
+          formControlName="descricao"
+          [attr.aria-invalid]="mostrarErro('descricao')"
+          [attr.aria-describedby]="mostrarErro('descricao') ? 'rec-descricao-erro' : null"
+        />
+        @if (mostrarErro('descricao')) {
+          <p id="rec-descricao-erro" class="form-error">{{ erroDe('descricao') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-valor">Valor (R$) *</label>
+        <input
+          id="rec-valor"
+          class="form-control"
+          type="number"
+          min="0.01"
+          step="0.01"
+          formControlName="valor"
+          [attr.aria-invalid]="mostrarErro('valor')"
+          [attr.aria-describedby]="mostrarErro('valor') ? 'rec-valor-erro' : null"
+        />
+        @if (mostrarErro('valor')) {
+          <p id="rec-valor-erro" class="form-error">{{ erroDe('valor') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-categoria">Categoria *</label>
+        <select
+          id="rec-categoria"
+          class="form-control"
+          formControlName="categoriaId"
+          [attr.aria-invalid]="mostrarErro('categoriaId')"
+          [attr.aria-describedby]="mostrarErro('categoriaId') ? 'rec-categoria-erro' : null"
+        >
+          <option value="">Selecione</option>
+          @for (c of categoriasAtivas(); track c.id) {
+            <option [value]="c.id">{{ c.nome }}</option>
+          }
+        </select>
+        @if (mostrarErro('categoriaId')) {
+          <p id="rec-categoria-erro" class="form-error">{{ erroDe('categoriaId') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-dia">Dia do vencimento (1 a 28) *</label>
+        <input
+          id="rec-dia"
+          class="form-control"
+          type="number"
+          min="1"
+          max="28"
+          step="1"
+          formControlName="diaVencimento"
+          [attr.aria-invalid]="mostrarErro('diaVencimento')"
+          [attr.aria-describedby]="mostrarErro('diaVencimento') ? 'rec-dia-erro' : null"
+        />
+        @if (mostrarErro('diaVencimento')) {
+          <p id="rec-dia-erro" class="form-error">{{ erroDe('diaVencimento') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-antecedencia">Antecedência (dias)</label>
+        <input
+          id="rec-antecedencia"
+          class="form-control"
+          type="number"
+          min="0"
+          max="28"
+          step="1"
+          formControlName="antecedenciaDias"
+          [attr.aria-invalid]="mostrarErro('antecedenciaDias')"
+          aria-describedby="rec-antecedencia-ajuda"
+        />
+        <p id="rec-antecedencia-ajuda" class="form-hint">
+          Quantos dias antes do vencimento a despesa é criada. Padrão: 5.
+        </p>
+        @if (mostrarErro('antecedenciaDias')) {
+          <p class="form-error">{{ erroDe('antecedenciaDias') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-inicio">Início *</label>
+        <input
+          id="rec-inicio"
+          class="form-control"
+          type="date"
+          formControlName="dataInicio"
+          [attr.aria-invalid]="mostrarErro('dataInicio')"
+          [attr.aria-describedby]="mostrarErro('dataInicio') ? 'rec-inicio-erro' : null"
+        />
+        @if (mostrarErro('dataInicio')) {
+          <p id="rec-inicio-erro" class="form-error">{{ erroDe('dataInicio') }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label class="form-label" for="rec-fim">Fim (opcional)</label>
+        <input
+          id="rec-fim"
+          class="form-control"
+          type="date"
+          formControlName="dataFim"
+          [attr.aria-invalid]="temErro('dataFim')"
+          [attr.aria-describedby]="temErro('dataFim') ? 'rec-fim-erro' : null"
+        />
+        @if (temErro('dataFim')) {
+          <p id="rec-fim-erro" class="form-error">{{ erroDe('dataFim') }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="acoes">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      <button class="btn btn--secondary" type="button" [disabled]="saving()" (click)="fecharForm()">Cancelar</button>
+    </div>
+  </form>
+}
+
+<div class="filtros" role="group" aria-label="Filtrar por situação">
+  @for (f of filtros; track f.valor) {
+    <button
+      class="btn"
+      [class.btn--primary]="filtro() === f.valor"
+      [class.btn--secondary]="filtro() !== f.valor"
+      type="button"
+      [attr.aria-pressed]="filtro() === f.valor"
+      (click)="selecionarFiltro(f.valor)"
+    >
+      {{ f.rotulo }}
+    </button>
+  }
+</div>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando despesas recorrentes…</p>
+} @else if (erro(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+} @else if (itens().length === 0) {
+  <div class="state">
+    <p class="state__title">Nenhuma despesa recorrente</p>
+    <p>Cadastre aluguel, internet e outras despesas que se repetem todo mês.</p>
+  </div>
+} @else {
+  <ul class="lista">
+    @for (r of itens(); track r.id) {
+      <li class="item" [attr.data-recorrente]="r.id">
+        <div class="item__topo">
+          <div>
+            <p class="item__descricao">{{ r.descricao }}</p>
+            <p class="item__categoria">{{ r.categoriaNome }}</p>
+          </div>
+          <div class="item__lado">
+            <p class="item__valor">{{ formatarMoeda(r.valor) }}</p>
+            <span class="chip" [class.chip--inativa]="!r.ativa">
+              <span aria-hidden="true">{{ r.ativa ? '✓' : '⏸' }}</span> {{ r.ativa ? 'Ativa' : 'Desativada' }}
+            </span>
+          </div>
+        </div>
+        <dl class="item__meta">
+          <div><dt>Vencimento</dt><dd>Todo dia {{ r.diaVencimento }}</dd></div>
+          <div>
+            <dt>Gerada</dt>
+            <dd>{{ r.antecedenciaDias === 0 ? 'No dia do vencimento' : r.antecedenciaDias + ' dia(s) antes' }}</dd>
+          </div>
+          <div><dt>Primeira competência</dt><dd>{{ competencia(r.competenciaInicio) }}</dd></div>
+          <div>
+            <dt>Última competência</dt>
+            <dd>{{ r.competenciaFim ? competencia(r.competenciaFim) : 'Sem data final' }}</dd>
+          </div>
+          @if (r.dataDesativacao) {
+            <div><dt>Desativada em</dt><dd>{{ formatarDataHora(r.dataDesativacao) }}</dd></div>
+          }
+        </dl>
+
+        @if (!r.ativa) {
+          <p class="item__nota">
+            Despesa desativada: não gera novas ocorrências e não pode ser editada nem reativada. Para voltar a
+            usá-la, cadastre uma nova despesa recorrente.
+          </p>
+        } @else if (confirmandoId() === r.id) {
+          <div class="painel" role="group" [attr.aria-label]="'Confirmar desativação de ' + r.descricao">
+            <p>
+              Desativar “{{ r.descricao }}”? Ela deixa de gerar novas ocorrências. As despesas já geradas
+              <strong>não são canceladas</strong>: as pendentes continuam pendentes e podem ser pagas ou canceladas
+              normalmente. Esta ação não pode ser desfeita.
+            </p>
+            <div class="acoes">
+              <button class="btn btn--danger" type="button" [disabled]="processandoId() === r.id" (click)="confirmarDesativacao(r)">
+                {{ processandoId() === r.id ? 'Desativando…' : 'Confirmar desativação' }}
+              </button>
+              <button class="btn btn--secondary" type="button" [disabled]="processandoId() === r.id" (click)="cancelarDesativacao()">
+                Voltar
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="acoes">
+            <button class="btn btn--secondary" type="button" [attr.aria-label]="'Editar ' + r.descricao" (click)="editar(r)">
+              Editar
+            </button>
+            <button class="btn btn--danger" type="button" [attr.aria-label]="'Desativar ' + r.descricao" (click)="pedirDesativacao(r.id)">
+              Desativar
+            </button>
+          </div>
+        }
+        @if (erroLinha(); as e) {
+          @if (e.id === r.id) {
+            <p class="alert" role="alert">{{ e.mensagem }}</p>
+          }
+        }
+      </li>
+    }
+  </ul>
+}

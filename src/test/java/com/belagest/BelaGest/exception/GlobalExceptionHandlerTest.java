@@ -41,6 +41,7 @@ import com.belagest.BelaGest.anamnese.AnamneseNaoEncontradaException;
 import com.belagest.BelaGest.cliente.ClienteComAnamneseException;
 import com.belagest.BelaGest.cliente.ClienteNaoEncontradoException;
 import com.belagest.BelaGest.servico.ServicoAlteracaoConflitanteException;
+import com.belagest.BelaGest.servico.ServicoPrecoAbaixoDoRecebidoException;
 import com.belagest.BelaGest.servico.ServicoInativoException;
 import com.belagest.BelaGest.servico.ServicoNaoEncontradoException;
 import com.belagest.BelaGest.usuario.EmailJaCadastradoException;
@@ -113,6 +114,49 @@ class GlobalExceptionHandlerTest {
 		@GetMapping("/servico-conflitante")
 		void servicoConflitante() {
 			throw new ServicoAlteracaoConflitanteException(List.of(4L, 9L));
+		}
+
+		@GetMapping("/agendamento-total-abaixo-do-recebido")
+		void agendamentoTotalAbaixoDoRecebido() {
+			throw new com.belagest.BelaGest.agendamento.AgendamentoTotalAbaixoDoRecebidoException(
+					new java.math.BigDecimal("100.00"), new java.math.BigDecimal("120.00"));
+		}
+
+		@GetMapping("/servico-preco-abaixo-do-recebido")
+		void servicoPrecoAbaixoDoRecebido() {
+			throw new ServicoPrecoAbaixoDoRecebidoException(List.of(4L, 9L));
+		}
+
+		@GetMapping("/chave-idempotencia-ausente")
+		void chaveIdempotenciaAusente() {
+			com.belagest.BelaGest.shared.ChaveIdempotencia.exigir(null);
+		}
+
+		@GetMapping("/chave-idempotencia-invalida")
+		void chaveIdempotenciaInvalida() {
+			com.belagest.BelaGest.shared.ChaveIdempotencia.exigir("nao-e-uuid");
+		}
+
+		@GetMapping("/chave-idempotencia-reutilizada")
+		void chaveIdempotenciaReutilizada() {
+			throw new com.belagest.BelaGest.shared.ChaveIdempotenciaReutilizadaException();
+		}
+
+		@GetMapping("/estorno-acima-do-limite")
+		void estornoAcimaDoLimite() {
+			throw new com.belagest.BelaGest.financeiro.LancamentoConflitoException(
+					"O estorno excede o valor ainda estornável da receita (R$ 40.00).");
+		}
+
+		@GetMapping("/correcao-duplicada")
+		void correcaoDuplicada() {
+			throw new com.belagest.BelaGest.financeiro.LancamentoConflitoException("O estorno já foi corrigido.");
+		}
+
+		@GetMapping("/cancelamento-com-valor-recebido")
+		void cancelamentoComValorRecebido() {
+			throw new com.belagest.BelaGest.agendamento.AgendamentoComValorRecebidoException(
+					new java.math.BigDecimal("10"));
 		}
 
 		@GetMapping("/agendamento-invalido")
@@ -300,6 +344,49 @@ class GlobalExceptionHandlerTest {
 		verificarFormato(conflito, 409, "Conflict", "/teste/servico-conflitante");
 		conflito.andExpect(jsonPath("$.message", containsString("4, 9")));
 		verificarSemInformacoesSensiveis(conflito);
+
+		ResultActions totalAbaixo = executar(get("/teste/agendamento-total-abaixo-do-recebido"));
+		verificarFormato(totalAbaixo, 409, "Conflict", "/teste/agendamento-total-abaixo-do-recebido");
+		totalAbaixo.andExpect(jsonPath("$.message", containsString("100.00")))
+				.andExpect(jsonPath("$.message", containsString("120.00")));
+		verificarSemInformacoesSensiveis(totalAbaixo);
+
+		ResultActions precoAbaixo = executar(get("/teste/servico-preco-abaixo-do-recebido"));
+		verificarFormato(precoAbaixo, 409, "Conflict", "/teste/servico-preco-abaixo-do-recebido");
+		precoAbaixo.andExpect(jsonPath("$.message", containsString("4, 9")));
+		verificarSemInformacoesSensiveis(precoAbaixo);
+	}
+
+	@Test
+	void chaveDeIdempotenciaAusenteOuInvalidaRetorna400() throws Exception {
+		ResultActions ausente = executar(get("/teste/chave-idempotencia-ausente"));
+		verificarFormato(ausente, 400, "Bad Request", "/teste/chave-idempotencia-ausente");
+		ausente.andExpect(jsonPath("$.message").value("O cabeçalho Idempotency-Key é obrigatório."));
+
+		ResultActions invalida = executar(get("/teste/chave-idempotencia-invalida"));
+		verificarFormato(invalida, 400, "Bad Request", "/teste/chave-idempotencia-invalida");
+		invalida.andExpect(jsonPath("$.message").value("O cabeçalho Idempotency-Key deve ser um UUID válido."));
+		verificarSemInformacoesSensiveis(invalida);
+	}
+
+	@Test
+	void conflitosDeEstornoCorrecaoIdempotenciaECancelamentoRetornam409() throws Exception {
+		ResultActions reutilizada = executar(get("/teste/chave-idempotencia-reutilizada"));
+		verificarFormato(reutilizada, 409, "Conflict", "/teste/chave-idempotencia-reutilizada");
+		reutilizada.andExpect(jsonPath("$.message").value("A chave de idempotência já foi usada em outra requisição."));
+
+		ResultActions limite = executar(get("/teste/estorno-acima-do-limite"));
+		verificarFormato(limite, 409, "Conflict", "/teste/estorno-acima-do-limite");
+		limite.andExpect(jsonPath("$.message", containsString("40.00")));
+
+		ResultActions duplicada = executar(get("/teste/correcao-duplicada"));
+		verificarFormato(duplicada, 409, "Conflict", "/teste/correcao-duplicada");
+		duplicada.andExpect(jsonPath("$.message").value("O estorno já foi corrigido."));
+
+		ResultActions saldo = executar(get("/teste/cancelamento-com-valor-recebido"));
+		verificarFormato(saldo, 409, "Conflict", "/teste/cancelamento-com-valor-recebido");
+		saldo.andExpect(jsonPath("$.message", containsString("10.00")));
+		verificarSemInformacoesSensiveis(saldo);
 	}
 
 	@Test

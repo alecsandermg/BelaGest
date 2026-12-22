@@ -1,0 +1,276 @@
+<a class="back" [routerLink]="['/clientes', clienteId]">← Voltar para a cliente</a>
+
+<header class="header">
+  <p class="header__brand">Estética Facial</p>
+  <h2>Ficha de anamnese</h2>
+</header>
+
+@if (erroCliente(); as message) {
+  <div class="failure" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregarCliente()">
+      Tentar novamente
+    </button>
+  </div>
+} @else if (cliente(); as c) {
+  <nav aria-label="Seções da ficha">
+    <ol class="steps">
+      @for (nome of etapas; track nome) {
+        <li>
+          <button
+            class="steps__item"
+            type="button"
+            [attr.aria-current]="etapa() === $index ? 'step' : null"
+            (click)="ir($index)"
+          >
+            {{ $index + 1 }}. {{ nome }}
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <form [formGroup]="form" (submit)="$event.preventDefault()">
+    <section class="step" [hidden]="etapa() !== 0" aria-labelledby="etapa-0">
+      <h3 id="etapa-0" class="step__title">Identificação</h3>
+      <dl class="identity">
+        <div>
+          <dt>Nome</dt>
+          <dd>{{ c.nome }}</dd>
+        </div>
+        <div>
+          <dt>Telefone</dt>
+          <dd>{{ c.telefone }}</dd>
+        </div>
+        @if (c.dataNascimento) {
+          <div>
+            <dt>Data de nascimento</dt>
+            <dd>{{ formatarData(c.dataNascimento) }}</dd>
+          </div>
+        }
+      </dl>
+      @if (!c.dataNascimento) {
+        <label class="form-label" for="nascimento">Data de nascimento</label>
+        <input id="nascimento" class="form-control" type="date" formControlName="dataNascimento" />
+        <p class="form-hint">Fica registrada só nesta ficha; o cadastro não é alterado.</p>
+      }
+      <label class="form-label" for="profissao">Profissão</label>
+      <input id="profissao" class="form-control" type="text" formControlName="profissao" />
+    </section>
+
+    <section class="step" [hidden]="etapa() !== 1" aria-labelledby="etapa-1">
+      <h3 id="etapa-1" class="step__title">Perguntas gerais</h3>
+      <div formGroupName="simNao">
+        @for (p of simNao; track p.codigo) {
+          <fieldset class="choice">
+            <legend>{{ p.texto }}</legend>
+            <div class="options">
+              <label class="option">
+                <input type="radio" [formControlName]="p.codigo" value="Sim" /> SIM
+              </label>
+              <label class="option">
+                <input type="radio" [formControlName]="p.codigo" value="Não" /> NÃO
+              </label>
+              @if (form.controls.simNao.controls[p.codigo].value) {
+                <button
+                  class="clear"
+                  type="button"
+                  [attr.aria-label]="'Limpar resposta: ' + p.texto"
+                  (click)="limpar('simNao', p.codigo)"
+                >
+                  Limpar
+                </button>
+              }
+            </div>
+          </fieldset>
+        }
+      </div>
+      <hr class="rule" />
+      <div formGroupName="textos">
+        @for (p of textos; track p.codigo) {
+          <label class="form-label" [for]="p.codigo">{{ p.texto }}</label>
+          <textarea [id]="p.codigo" class="form-control" rows="2" [formControlName]="p.codigo"></textarea>
+        }
+      </div>
+    </section>
+
+    @for (m of marcacoes; track m.grupo) {
+      <section class="step" [hidden]="etapa() !== m.etapa" [formGroupName]="m.grupo">
+        <fieldset>
+          <legend class="step__title">{{ m.titulo }}</legend>
+          <div class="grid">
+            @for (o of m.opcoes; track o.codigo) {
+              <label class="option">
+                <input type="checkbox" [formControlName]="o.codigo" /> {{ o.texto }}
+              </label>
+            }
+          </div>
+        </fieldset>
+      </section>
+    }
+
+    <section
+      class="step"
+      [hidden]="etapa() !== 4"
+      formGroupName="classificacao"
+      aria-labelledby="etapa-4"
+    >
+      <h3 id="etapa-4" class="step__title">Classificação da pele</h3>
+      @for (p of classificacoes; track p.codigo) {
+        <fieldset class="choice">
+          <legend>{{ p.texto }}:</legend>
+          <div class="options">
+            @for (opcao of p.opcoes; track opcao) {
+              <label class="option">
+                <input type="radio" [formControlName]="p.codigo" [value]="opcao" /> {{ opcao }}
+              </label>
+            }
+            @if (form.controls.classificacao.controls[p.codigo].value) {
+              <button
+                class="clear"
+                type="button"
+                [attr.aria-label]="'Limpar resposta: ' + p.texto"
+                (click)="limpar('classificacao', p.codigo)"
+              >
+                Limpar
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+    </section>
+
+    <section
+      class="step"
+      [hidden]="etapa() !== 5"
+      formGroupName="consentimento"
+      aria-labelledby="etapa-5"
+    >
+      <h3 id="etapa-5" class="step__title">{{ termo.titulo }}</h3>
+      <p>Declaro que:</p>
+
+      <label class="option">
+        <input type="checkbox" formControlName="veracidade" />
+        <span>1. {{ termo.veracidade }}</span>
+      </label>
+      @if (erroDoTermo('veracidade')) {
+        <p class="form-error">Confirme a declaração de veracidade.</p>
+      }
+
+      <label class="option">
+        <input type="checkbox" formControlName="procedimentos" />
+        <span>2. {{ termo.procedimentos }}</span>
+      </label>
+      @if (erroDoTermo('procedimentos')) {
+        <p class="form-error">Confirme a autorização dos procedimentos.</p>
+      }
+
+      <fieldset class="choice">
+        <legend>3. Concordo ou não concordo {{ termo.foto }}</legend>
+        <div class="options">
+          <label class="option">
+            <input type="radio" formControlName="foto" value="Concordo" /> Concordo
+          </label>
+          <label class="option">
+            <input type="radio" formControlName="foto" value="Não concordo" /> Não concordo
+          </label>
+        </div>
+        @if (erroDoTermo('foto')) {
+          <p class="form-error">Escolha “Concordo” ou “Não concordo”.</p>
+        }
+        <label class="option">
+          <input type="checkbox" formControlName="acompanhamento" /> {{ termo.acompanhamento }}
+        </label>
+        <label class="option">
+          <input type="checkbox" formControlName="divulgacao" /> {{ termo.divulgacao }}
+        </label>
+        @if (tentouSalvar() && form.controls.consentimento.errors?.['semFinalidade']) {
+          <p class="form-error">Marque ao menos uma finalidade ou escolha “Não concordo”.</p>
+        }
+      </fieldset>
+
+      <hr class="rule" />
+      <h4>Aviso de privacidade (provisório)</h4>
+      <p>{{ aviso.texto }}</p>
+      <label class="option">
+        <input type="checkbox" formControlName="privacidade" /> Li o aviso de privacidade
+      </label>
+      @if (erroDoTermo('privacidade')) {
+        <p class="form-error">Confirme a leitura do aviso de privacidade.</p>
+      }
+
+      <hr class="rule" />
+      <p class="note" role="note">
+        <strong>Assinatura do Cliente, Data e Assinatura do Profissional:</strong> o sistema ainda
+        não registra assinaturas. Colha-as na ficha em papel.
+      </p>
+    </section>
+
+    <section
+      class="step"
+      [hidden]="etapa() !== 6"
+      formArrayName="anotacoes"
+      aria-labelledby="etapa-6"
+    >
+      <h3 id="etapa-6" class="step__title">Anotações</h3>
+      <p class="form-hint">
+        As anotações são gravadas junto com esta ficha e não podem ser incluídas depois.
+      </p>
+      @for (nota of form.controls.anotacoes.controls; track nota) {
+        <div class="annotation" [formGroupName]="$index">
+          <div class="annotation__text">
+            <label class="form-label" [for]="'anotacao-' + $index">Anotações</label>
+            <textarea
+              [id]="'anotacao-' + $index"
+              class="form-control"
+              rows="3"
+              formControlName="texto"
+            ></textarea>
+          </div>
+          <div>
+            <label class="form-label" [for]="'data-' + $index">Data</label>
+            <input [id]="'data-' + $index" class="form-control" type="date" formControlName="data" />
+          </div>
+          <button class="clear" type="button" (click)="removerAnotacao($index)">Remover</button>
+          @if (tentouSalvar() && nota.errors) {
+            <p class="form-error">
+              {{ nota.errors['semData'] ? 'Informe a data da anotação.' : 'Escreva a anotação.' }}
+            </p>
+          }
+        </div>
+      }
+      <button class="btn btn--secondary" type="button" (click)="adicionarAnotacao()">
+        Adicionar anotação
+      </button>
+    </section>
+
+    @if (erro(); as message) {
+      <div class="failure" role="alert">
+        <p>{{ message }}</p>
+        @if (sessaoExpirada()) {
+          <a routerLink="/login">Entrar novamente</a>
+        }
+      </div>
+    }
+
+    <div class="actions">
+      <button
+        class="btn btn--secondary"
+        type="button"
+        [disabled]="etapa() === 0"
+        (click)="ir(etapa() - 1)"
+      >
+        Anterior
+      </button>
+      @if (etapa() < etapas.length - 1) {
+        <button class="btn btn--primary" type="button" (click)="ir(etapa() + 1)">Próxima</button>
+      } @else {
+        <button class="btn btn--primary" type="button" [disabled]="salvando()" (click)="salvar()">
+          {{ salvando() ? 'Salvando…' : 'Salvar anamnese' }}
+        </button>
+      }
+    </div>
+  </form>
+} @else {
+  <p role="status">Carregando dados da cliente…</p>
+}

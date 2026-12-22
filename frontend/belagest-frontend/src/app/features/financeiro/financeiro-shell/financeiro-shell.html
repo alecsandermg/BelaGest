@@ -1,0 +1,18 @@
+<nav class="tabs" aria-label="Seções do financeiro">
+  <ul class="tabs__list">
+    @for (link of links; track link.path) {
+      <li>
+        <a
+          class="tabs__link"
+          [routerLink]="link.path"
+          routerLinkActive="tabs__link--active"
+          [routerLinkActiveOptions]="{ exact: link.exact }"
+          ariaCurrentWhenActive="page"
+          >{{ link.label }}</a
+        >
+      </li>
+    }
+  </ul>
+</nav>
+
+<router-outlet />

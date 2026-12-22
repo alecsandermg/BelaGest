@@ -18,13 +18,13 @@ import jakarta.validation.constraints.NotNull;
 @Validated
 @ConfigurationProperties("belagest.jwt")
 public record JwtProperties(
-        @NotBlank(message = "belagest.jwt.secret é obrigatório") String secret,
+        @NotBlank(message = "belagest.jwt.secret é obrigatório (variável de ambiente JWT_SECRET)") String secret,
         @NotBlank(message = "belagest.jwt.issuer é obrigatório") String issuer,
         @NotNull(message = "belagest.jwt.access-token-ttl é obrigatório") Duration accessTokenTtl) {
 
     public static final int TAMANHO_MINIMO_SEGREDO_BYTES = 32;
 
-    @AssertTrue(message = "belagest.jwt.secret deve ter ao menos 32 bytes (256 bits)")
+    @AssertTrue(message = "belagest.jwt.secret ausente ou curto: defina JWT_SECRET com ao menos 32 bytes (256 bits)")
     public boolean isSecretComTamanhoMinimo() {
         return secret == null
                 || secret.getBytes(StandardCharsets.UTF_8).length >= TAMANHO_MINIMO_SEGREDO_BYTES;

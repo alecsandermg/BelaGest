@@ -1,0 +1,57 @@
+:host {
+  display: block;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.painel__titulo {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.painel__aviso,
+.painel__texto {
+  margin: 0;
+}
+
+.painel__aviso {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.painel__campos {
+  display: grid;
+  gap: var(--space-3);
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.form-error {
+  margin: 0;
+}

@@ -1,0 +1,179 @@
+<a class="back" routerLink="/financeiro/lancamentos">← Voltar para lançamentos</a>
+
+@if (mensagem(); as texto) {
+  <p class="success" role="status">{{ texto }}</p>
+}
+
+@if (loading()) {
+  <p class="state" role="status">Carregando lançamento…</p>
+} @else if (erro(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+} @else if (lancamento(); as l) {
+  <header class="page-header">
+    <div>
+      <h2>{{ l.descricao }}</h2>
+      <p class="chips">
+        <span class="chip chip--{{ l.tipo }}"
+          ><span aria-hidden="true">{{ tipoSimbolos[l.tipo] }}</span> {{ tipoRotulos[l.tipo] }}</span
+        >
+        <span class="chip chip--{{ l.status }}"
+          ><span aria-hidden="true">{{ statusSimbolos[l.status] }}</span> {{ statusRotulos[l.status] }}</span
+        >
+      </p>
+    </div>
+    @if (ehPendente(l.status)) {
+      <a class="btn btn--secondary" [routerLink]="['/financeiro/lancamentos', l.id, 'editar']">Editar</a>
+    }
+  </header>
+
+  <section class="card" aria-labelledby="dados-title">
+    <h3 id="dados-title" class="card__title">Dados</h3>
+    <dl class="dados">
+      <div><dt>Valor</dt><dd>{{ formatarMoeda(l.valor) }}</dd></div>
+      <div><dt>Categoria</dt><dd>{{ l.categoriaNome }}</dd></div>
+      @if (l.clienteNome) {
+        <div><dt>Cliente</dt><dd>{{ l.clienteNome }}</dd></div>
+      }
+      @if (l.agendamentoId) {
+        <div><dt>Agendamento</dt><dd>Nº {{ l.agendamentoId }}</dd></div>
+      }
+      <div><dt>Vencimento</dt><dd>{{ l.dataVencimento ? formatarData(l.dataVencimento) : '—' }}</dd></div>
+      <div><dt>Pagamento</dt><dd>{{ l.dataPagamento ? formatarData(l.dataPagamento) : '—' }}</dd></div>
+      <div><dt>Forma de pagamento</dt><dd>{{ l.formaPagamento ? formaRotulos[l.formaPagamento] : '—' }}</dd></div>
+      @if (l.origemId) {
+        <div>
+          <dt>Receita estornada</dt>
+          <dd><a [routerLink]="['/financeiro/lancamentos', l.origemId]">Ver lançamento Nº {{ l.origemId }}</a></dd>
+        </div>
+      }
+      @if (l.corrigeId) {
+        <div>
+          <dt>Corrige o estorno</dt>
+          <dd><a [routerLink]="['/financeiro/lancamentos', l.corrigeId]">Ver estorno Nº {{ l.corrigeId }}</a></dd>
+        </div>
+      }
+      @if (l.competencia) {
+        <div><dt>Competência</dt><dd>{{ formatarData(l.competencia) }}</dd></div>
+      }
+      @if (l.observacoes) {
+        <div class="dados__largo"><dt>Observações</dt><dd>{{ l.observacoes }}</dd></div>
+      }
+      @if (l.status === 'CANCELADO') {
+        <div class="dados__largo">
+          <dt>Cancelamento</dt>
+          <dd>
+            {{ l.dataCancelamento ? formatarDataHora(l.dataCancelamento) : '' }}
+            @if (l.motivoCancelamento) {
+              · {{ l.motivoCancelamento }}
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+  </section>
+
+  @if (ehReceitaPaga()) {
+    <section class="card" aria-labelledby="estornos-title" data-secao="estornos">
+      <h3 id="estornos-title" class="card__title">Estornos</h3>
+      @if (estornosLoading()) {
+        <p class="state state--inline" role="status">Carregando estornos…</p>
+      } @else if (estornosErro(); as texto) {
+        <div class="state state--error state--inline" role="alert">
+          <p>{{ texto }}</p>
+          <button class="btn btn--secondary" type="button" (click)="carregarEstornos()">Tentar novamente</button>
+        </div>
+      } @else {
+        <dl class="dados" data-saldo>
+          <div><dt>Valor original</dt><dd>{{ formatarMoeda(l.valor) }}</dd></div>
+          <div><dt>Já estornado</dt><dd>{{ formatarMoeda(totalEstornado()) }}</dd></div>
+          <div>
+            <dt>Saldo estornável</dt>
+            <dd>{{ restante() === null ? 'Calculado ao registrar' : formatarMoeda(restante()!) }}</dd>
+          </div>
+        </dl>
+        @if (!estornosCompleto()) {
+          <p class="nota">Há muitos estornos no sistema: o saldo exato será conferido ao registrar.</p>
+        }
+        @if (estornos().length > 0) {
+          <ul class="estornos">
+            @for (e of estornos(); track e.id) {
+              <li>
+                <a [routerLink]="['/financeiro/lancamentos', e.id]">Estorno Nº {{ e.id }}</a>
+                · {{ formatarMoeda(e.valor) }} ·
+                {{ e.dataPagamento ? formatarData(e.dataPagamento) : '' }}
+                {{ e.formaPagamento ? '· ' + formaRotulos[e.formaPagamento] : '' }}
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="nota">Nenhum estorno registrado para esta receita.</p>
+        }
+        @if (painel() === 'estorno') {
+          <app-estorno-painel
+            modo="estorno"
+            [lancamento]="l"
+            [restante]="restante()"
+            [dataMinima]="l.dataPagamento"
+            (registrado)="aoRegistrar($event)"
+            (fechar)="fecharPainel()"
+          />
+        } @else if (restante() === null || restante()! > 0) {
+          <button class="btn btn--secondary" type="button" (click)="abrirPainel('estorno')">Registrar estorno</button>
+        } @else {
+          <p class="nota">Esta receita já foi totalmente estornada.</p>
+        }
+      }
+    </section>
+  }
+
+  @if (ehEstorno()) {
+    <section class="card" aria-labelledby="correcao-title" data-secao="correcao">
+      <h3 id="correcao-title" class="card__title">Correção do estorno</h3>
+      <p class="nota">
+        Estornos não podem ser editados nem excluídos. Se este estorno foi lançado por engano, a correção cria uma
+        nova receita paga com o mesmo valor, preservando o estorno original. Cada estorno só pode ser corrigido uma vez.
+      </p>
+      @if (painel() === 'correcao') {
+        <app-estorno-painel modo="correcao" [lancamento]="l" (registrado)="aoRegistrar($event)" (fechar)="fecharPainel()" />
+      } @else {
+        <button class="btn btn--secondary" type="button" (click)="abrirPainel('correcao')">Corrigir estorno</button>
+      }
+    </section>
+  }
+
+  <section class="card" aria-labelledby="historico-title">
+    <h3 id="historico-title" class="card__title">Histórico</h3>
+    @if (historicoLoading()) {
+      <p class="state state--inline" role="status">Carregando histórico…</p>
+    } @else if (historicoErro(); as texto) {
+      <div class="state state--error state--inline" role="alert">
+        <p>{{ texto }}</p>
+        <button class="btn btn--secondary" type="button" (click)="carregarHistorico()">Tentar novamente</button>
+      </div>
+    } @else if (eventos().length === 0) {
+      <p class="state state--inline">Nenhum evento registrado para este lançamento.</p>
+    } @else {
+      <ol class="historico">
+        @for (e of eventos(); track e.id) {
+          <li class="evento">
+            <p class="evento__titulo">{{ e.titulo }}</p>
+            <p class="evento__quando">{{ e.quando }}</p>
+            @if (e.detalhes.length > 0) {
+              <ul class="evento__detalhes">
+                @for (d of e.detalhes; track d) {
+                  <li>{{ d }}</li>
+                }
+              </ul>
+            }
+            @if (e.motivo) {
+              <p class="evento__motivo">Motivo: {{ e.motivo }}</p>
+            }
+          </li>
+        }
+      </ol>
+    }
+  </section>
+}

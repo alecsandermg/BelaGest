@@ -12,13 +12,19 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.belagest.BelaGest.agendamento.dto.AgendamentoCancelamentoRequest;
+import com.belagest.BelaGest.agendamento.dto.AgendamentoCancelamentoResponse;
 import com.belagest.BelaGest.agendamento.dto.AgendamentoRequest;
 import com.belagest.BelaGest.agendamento.dto.AgendamentoResponse;
 import com.belagest.BelaGest.agendamento.dto.AgendamentoStatusRequest;
+import com.belagest.BelaGest.agendamento.dto.EstornoCancelamentoRequest;
+import com.belagest.BelaGest.agendamento.dto.ReceitaEstornavelResponse;
+import com.belagest.BelaGest.shared.ChaveIdempotencia;
 
 import jakarta.validation.Valid;
 
@@ -82,7 +88,8 @@ public class AgendamentoController {
     @PatchMapping("/{id}/status")
     public ResponseEntity<AgendamentoResponse> alterarStatus(
             @PathVariable Long id,
-            @Valid @RequestBody AgendamentoStatusRequest dados) {
+            @Valid @RequestBody AgendamentoStatusRequest dados,
+            @RequestHeader(value = ChaveIdempotencia.CABECALHO, required = false) String chave) {
 
         AgendamentoStatus novo = dados.status();
         if (novo != AgendamentoStatus.CANCELADO && dados.motivo() != null && !dados.motivo().isBlank()) {
@@ -92,12 +99,41 @@ public class AgendamentoController {
         AgendamentoResultado resultado = switch (novo) {
             case CONFIRMADO -> agendamentoService.confirmar(id);
             case CONCLUIDO -> agendamentoService.concluir(id);
-            case CANCELADO -> agendamentoService.cancelar(id, dados.motivo());
+            case CANCELADO -> agendamentoService.cancelar(id, dados.motivo(),
+                    ChaveIdempotencia.exigir(chave));
             // Nenhuma transição leva a AGENDADO; buscar() mantém o 404 para agendamento alheio
             case AGENDADO -> throw new TransicaoStatusInvalidaException(
                     agendamentoService.buscar(id).status(), AgendamentoStatus.AGENDADO);
         };
         return ResponseEntity.ok(AgendamentoResponse.de(resultado));
+    }
+
+    /** Receitas pagas do agendamento, com o já estornado e o restante estornável de cada uma. */
+    @GetMapping("/{id}/receitas-estornaveis")
+    public ResponseEntity<List<ReceitaEstornavelResponse>> receitasEstornaveis(@PathVariable Long id) {
+        return ResponseEntity.ok(agendamentoService.receitasEstornaveis(id).stream()
+                .map(ReceitaEstornavelResponse::de).toList());
+    }
+
+    /**
+     * Cancelamento com os estornos da mesma operação, atômico e idempotente pela chave do
+     * cabeçalho Idempotency-Key (obrigatório). O corpo é opcional.
+     */
+    @PostMapping("/{id}/cancelamento")
+    public ResponseEntity<AgendamentoCancelamentoResponse> cancelar(
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) AgendamentoCancelamentoRequest dados,
+            @RequestHeader(value = ChaveIdempotencia.CABECALHO, required = false) String chave) {
+
+        var chaveLida = ChaveIdempotencia.exigir(chave);
+        String motivo = dados == null ? null : dados.motivo();
+        var estornos = dados == null || dados.estornos() == null ? List.<EstornoCancelamentoRequest>of()
+                : dados.estornos();
+        AgendamentoCancelamentoResultado resultado = agendamentoService.cancelarComEstornos(id,
+                new AgendamentoCancelamentoComando(motivo,
+                        estornos.stream().map(EstornoCancelamentoRequest::paraSolicitacao).toList()),
+                chaveLida);
+        return ResponseEntity.ok(AgendamentoCancelamentoResponse.de(resultado));
     }
 
     private AgendamentoComando paraComando(AgendamentoRequest dados) {
