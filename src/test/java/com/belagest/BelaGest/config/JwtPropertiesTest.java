@@ -65,8 +65,13 @@ class JwtPropertiesTest {
 	@Test
 	void falhaQuandoPlaceholderDeProducaoNaoFoiResolvido() {
 		// Sem a variável JWT_SECRET, o valor literal do placeholder chega à aplicação
-		runner.withPropertyValues("belagest.jwt.secret=${JWT_SECRET}")
-				.run(context -> assertThat(context).hasFailed());
+		runner.withInitializer(context -> context.getEnvironment().getPropertySources()
+				.remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME))
+				.withPropertyValues("belagest.jwt.secret=${JWT_SECRET}")
+				.run(context -> {
+					assertThat(context).hasFailed();
+					assertThat(mensagens(context.getStartupFailure())).contains("belagest.jwt.secret");
+				});
 	}
 
 	@Test
