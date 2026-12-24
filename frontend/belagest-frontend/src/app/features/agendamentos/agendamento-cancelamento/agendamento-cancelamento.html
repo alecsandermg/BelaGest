@@ -1,0 +1,111 @@
+<div class="cancel" role="group" [attr.aria-label]="'Cancelar agendamento de ' + agendamento().clienteNome">
+  @if (loading()) {
+    <p class="cancel__estado" role="status">Verificando valores recebidos…</p>
+  } @else if (loadError(); as texto) {
+    <div class="cancel__estado cancel__estado--erro" role="alert">
+      <p>{{ texto }}</p>
+      <div class="cancel__acoes">
+        <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+        <button class="btn btn--secondary" type="button" (click)="fechar.emit()">Voltar</button>
+      </div>
+    </div>
+  } @else {
+    @if (linhas().length === 0) {
+      <p class="cancel__texto">Nenhum valor foi recebido neste agendamento, então ele pode ser cancelado diretamente.</p>
+    } @else {
+      <p class="cancel__texto">
+        <strong>O agendamento só pode ser cancelado quando o valor líquido recebido for zero.</strong>
+        Estorne o que foi recebido abaixo: os estornos e o cancelamento são registrados juntos, numa única
+        operação. Receitas ainda pendentes deste agendamento serão canceladas automaticamente.
+      </p>
+      <dl class="cancel__totais">
+        <div><dt>Recebido (líquido)</dt><dd data-total="recebido">{{ formatarMoeda(totalRecebido()) }}</dd></div>
+        <div><dt>A estornar para cancelar</dt><dd data-total="a-estornar">{{ formatarMoeda(totalAEstornar()) }}</dd></div>
+        <div><dt>Estorno informado</dt><dd data-total="informado">{{ formatarMoeda(totalInformado()) }}</dd></div>
+        <div>
+          <dt>Ainda falta estornar</dt>
+          <dd data-total="faltante">{{ formatarMoeda(faltante()) }}</dd>
+        </div>
+      </dl>
+
+      @for (l of linhas(); track l.receita.receitaId) {
+        <fieldset class="receita" [attr.data-receita]="l.receita.receitaId">
+          <legend class="receita__titulo">{{ l.receita.descricao }}</legend>
+          <dl class="receita__dados">
+            <div><dt>Recebido</dt><dd>{{ formatarMoeda(l.receita.valorOriginal) }} em {{ formatarData(l.receita.dataPagamentoOriginal) }} ({{ formaRotulos[l.receita.formaPagamentoOriginal] }})</dd></div>
+            <div><dt>Já estornado</dt><dd>{{ formatarMoeda(l.receita.valorJaEstornado) }}</dd></div>
+            <div><dt>Disponível para estorno</dt><dd>{{ formatarMoeda(l.receita.valorRestanteEstornavel) }}</dd></div>
+          </dl>
+          @if (l.receita.valorRestanteEstornavel > 0) {
+            <div class="receita__campos" [formGroup]="l.form">
+              <div class="field">
+                <label class="form-label" [for]="'est-valor-' + l.receita.receitaId">Valor a estornar (R$)</label>
+                <input
+                  [id]="'est-valor-' + l.receita.receitaId"
+                  class="form-control"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="valor"
+                />
+              </div>
+              <div class="field">
+                <label class="form-label" [for]="'est-data-' + l.receita.receitaId">Data da devolução</label>
+                <input
+                  [id]="'est-data-' + l.receita.receitaId"
+                  class="form-control"
+                  type="date"
+                  [max]="hoje"
+                  [min]="l.receita.dataPagamentoOriginal"
+                  formControlName="data"
+                />
+              </div>
+              <div class="field">
+                <label class="form-label" [for]="'est-forma-' + l.receita.receitaId">Forma de devolução</label>
+                <select [id]="'est-forma-' + l.receita.receitaId" class="form-control" formControlName="forma">
+                  <option value="">Selecione</option>
+                  @for (f of formas; track f.valor) {
+                    <option [value]="f.valor">{{ f.rotulo }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          } @else {
+            <p class="receita__nota">Totalmente estornada.</p>
+          }
+        </fieldset>
+      }
+    }
+
+    <div class="field">
+      <label class="form-label" [for]="'motivo-' + agendamento().id">Motivo do cancelamento (opcional)</label>
+      <textarea
+        class="form-control"
+        rows="2"
+        maxlength="500"
+        [id]="'motivo-' + agendamento().id"
+        [formControl]="motivo"
+      ></textarea>
+    </div>
+
+    @if (erroForm(); as texto) {
+      <p class="form-error" role="alert">{{ texto }}</p>
+    }
+    @if (erroApi(); as texto) {
+      <p class="cancel__erro" role="alert">{{ texto }}</p>
+    }
+
+    <p class="cancel__aviso">O cancelamento não pode ser desfeito.</p>
+    <div class="cancel__acoes">
+      <button class="btn btn--danger" type="button" [disabled]="processando()" (click)="confirmar()">
+        {{ processando() ? 'Cancelando…' : 'Confirmar cancelamento' }}
+      </button>
+      <button class="btn btn--secondary" type="button" [disabled]="processando()" (click)="fechar.emit()">Voltar</button>
+      @if (erroApi()) {
+        <button class="btn btn--secondary" type="button" [disabled]="processando()" (click)="carregar()">
+          Atualizar valores
+        </button>
+      }
+    </div>
+  }
+</div>

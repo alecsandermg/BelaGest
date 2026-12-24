@@ -1,0 +1,216 @@
+<header class="page-header">
+  <div>
+    <h2>Lançamentos</h2>
+    <p class="subtitle">Receitas e despesas, pendentes e pagas</p>
+  </div>
+  <div class="page-header__actions">
+    <button class="btn btn--secondary" type="button" (click)="atualizar()" [disabled]="loading()">
+      Atualizar
+    </button>
+    <a class="btn btn--primary" routerLink="/financeiro/lancamentos/novo">Novo lançamento</a>
+  </div>
+</header>
+
+@if (mensagem(); as texto) {
+  <p class="success" role="status">{{ texto }}</p>
+}
+
+<details class="filtros card" open>
+  <summary class="filtros__titulo">Filtros e ordenação</summary>
+  <form class="filtros__form" [formGroup]="filtros" (ngSubmit)="aplicarFiltros()" novalidate>
+    <div class="filtros__grade">
+      <div class="field">
+        <label class="form-label" for="f-tipo">Tipo</label>
+        <select id="f-tipo" class="form-control" formControlName="tipo">
+          <option value="">Todos</option>
+          @for (t of tipos; track t[0]) {
+            <option [value]="t[0]">{{ t[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-status">Status</label>
+        <select id="f-status" class="form-control" formControlName="status">
+          <option value="">Todos</option>
+          @for (s of statuses; track s[0]) {
+            <option [value]="s[0]">{{ s[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-categoria">Categoria</label>
+        <select id="f-categoria" class="form-control" formControlName="categoriaId">
+          <option value="">Todas</option>
+          @for (c of categorias(); track c.id) {
+            <option [value]="c.id">{{ c.nome }} ({{ tipoRotulos[c.tipo] }}{{ c.ativa ? '' : ', inativa' }})</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-cliente">Cliente</label>
+        <select id="f-cliente" class="form-control" formControlName="clienteId">
+          <option value="">Todos</option>
+          @for (c of clientes(); track c.id) {
+            <option [value]="c.id">{{ c.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-agendamento">Nº do agendamento</label>
+        <input id="f-agendamento" class="form-control" type="number" min="1" step="1" formControlName="agendamentoId" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-venc-ini">Vencimento de</label>
+        <input id="f-venc-ini" class="form-control" type="date" formControlName="vencimentoInicio" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-venc-fim">Vencimento até</label>
+        <input id="f-venc-fim" class="form-control" type="date" formControlName="vencimentoFim" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-pag-ini">Pagamento de</label>
+        <input id="f-pag-ini" class="form-control" type="date" formControlName="pagamentoInicio" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-pag-fim">Pagamento até</label>
+        <input id="f-pag-fim" class="form-control" type="date" formControlName="pagamentoFim" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-ordenar">Ordenar por</label>
+        <select id="f-ordenar" class="form-control" formControlName="ordenarPor">
+          <option value="">Mais recentes (padrão)</option>
+          @for (c of camposOrdenacao; track c.valor) {
+            <option [value]="c.valor">{{ c.rotulo }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label class="form-label" for="f-direcao">Direção</label>
+        <select id="f-direcao" class="form-control" formControlName="direcao">
+          <option value="asc">Crescente</option>
+          <option value="desc">Decrescente</option>
+        </select>
+      </div>
+    </div>
+    @if (referenciasErro()) {
+      <p class="form-hint" role="status">
+        Não foi possível carregar todas as categorias ou clientes; algumas opções de filtro podem estar incompletas.
+      </p>
+    }
+    @if (erroFiltros(); as texto) {
+      <p class="form-error" role="alert">{{ texto }}</p>
+    }
+    <div class="actions">
+      <button class="btn btn--primary" type="submit">Filtrar</button>
+      <button class="btn btn--secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
+    </div>
+  </form>
+</details>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando lançamentos…</p>
+} @else if (erro(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="atualizar()">Tentar novamente</button>
+  </div>
+} @else if (resultado(); as r) {
+  @if (r.conteudo.length === 0) {
+    <div class="state">
+      <p class="state__title">
+        {{ temFiltros() ? 'Nenhum lançamento encontrado para estes filtros' : 'Nenhum lançamento por aqui' }}
+      </p>
+      <p>
+        {{ temFiltros() ? 'Ajuste ou limpe os filtros para ver mais resultados.' : 'Cadastre uma receita ou despesa para começar.' }}
+      </p>
+    </div>
+  } @else {
+    <p class="total" aria-live="polite">{{ r.totalElementos }} lançamento(s)</p>
+    <ul class="lista">
+      @for (l of r.conteudo; track l.id) {
+        <li class="item" [attr.data-lancamento]="l.id">
+          <div class="item__topo">
+            <div class="item__titulo">
+              <a class="item__descricao" [routerLink]="['/financeiro/lancamentos', l.id]">{{ l.descricao }}</a>
+              <span class="item__chips">
+                <span class="chip chip--{{ l.tipo }}"
+                  ><span aria-hidden="true">{{ tipoSimbolos[l.tipo] }}</span> {{ tipoRotulos[l.tipo] }}</span
+                >
+                <span class="chip chip--{{ l.status }}"
+                  ><span aria-hidden="true">{{ statusSimbolos[l.status] }}</span> {{ statusRotulos[l.status] }}</span
+                >
+              </span>
+            </div>
+            <p class="item__valor">{{ formatarMoeda(l.valor) }}</p>
+          </div>
+
+          <dl class="item__meta">
+            <div><dt>Categoria</dt><dd>{{ l.categoriaNome }}</dd></div>
+            @if (l.clienteNome) {
+              <div><dt>Cliente</dt><dd>{{ l.clienteNome }}</dd></div>
+            }
+            @if (l.agendamentoId) {
+              <div><dt>Agendamento</dt><dd>Nº {{ l.agendamentoId }}</dd></div>
+            }
+            <div><dt>Vencimento</dt><dd>{{ l.dataVencimento ? formatarData(l.dataVencimento) : '—' }}</dd></div>
+            <div><dt>Pagamento</dt><dd>{{ l.dataPagamento ? formatarData(l.dataPagamento) : '—' }}</dd></div>
+            <div><dt>Forma</dt><dd>{{ l.formaPagamento ? formaRotulos[l.formaPagamento] : '—' }}</dd></div>
+          </dl>
+
+          @if (acao(); as a) {
+            @if (a.id === l.id && a.tipo === 'pagar') {
+              <app-pagamento-painel [lancamento]="l" (pago)="aoPagar()" (fechar)="fecharAcao()" />
+            } @else if (a.id === l.id && a.tipo === 'cancelar') {
+              <div class="painel" role="group" [attr.aria-label]="'Confirmar cancelamento de ' + l.descricao">
+                <p class="painel__texto">Cancelar “{{ l.descricao }}”? Esta ação não pode ser desfeita.</p>
+                <div class="field">
+                  <label class="form-label" [for]="'motivo-' + l.id">Motivo do cancelamento (opcional)</label>
+                  <textarea [id]="'motivo-' + l.id" class="form-control" rows="2" maxlength="500" [formControl]="motivo"></textarea>
+                </div>
+                @if (erroAcao(); as texto) {
+                  <p class="alert" role="alert">{{ texto }}</p>
+                }
+                <div class="actions">
+                  <button
+                    class="btn btn--danger"
+                    type="button"
+                    [disabled]="processandoId() === l.id"
+                    (click)="confirmarCancelamento(l)"
+                  >
+                    {{ processandoId() === l.id ? 'Cancelando…' : 'Confirmar cancelamento' }}
+                  </button>
+                  <button class="btn btn--secondary" type="button" [disabled]="processandoId() === l.id" (click)="fecharAcao()">
+                    Voltar
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
+          <div class="item__acoes">
+            <a class="btn btn--secondary" [routerLink]="['/financeiro/lancamentos', l.id]" [attr.aria-label]="'Ver detalhes de ' + l.descricao">Detalhes</a>
+            @if (ehPendente(l.status)) {
+              <a class="btn btn--secondary" [routerLink]="['/financeiro/lancamentos', l.id, 'editar']" [attr.aria-label]="'Editar ' + l.descricao">Editar</a>
+              <button class="btn btn--secondary" type="button" [attr.aria-label]="'Registrar pagamento de ' + l.descricao" (click)="abrirPagamento(l)">
+                Registrar pagamento
+              </button>
+              <button class="btn btn--danger" type="button" [attr.aria-label]="'Cancelar ' + l.descricao" (click)="abrirCancelamento(l)">
+                Cancelar
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+
+    <nav class="paginacao" aria-label="Paginação dos lançamentos">
+      <button class="btn btn--secondary" type="button" [disabled]="!temAnterior()" (click)="irParaPagina(pagina() - 1)">
+        Anterior
+      </button>
+      <p class="paginacao__info" aria-live="polite">Página {{ numeroDaPagina() }} de {{ totalPaginas() }}</p>
+      <button class="btn btn--secondary" type="button" [disabled]="!temProxima()" (click)="irParaPagina(pagina() + 1)">
+        Próxima
+      </button>
+    </nav>
+  }
+}

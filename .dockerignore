@@ -1,0 +1,19 @@
+# Ignora tudo e libera apenas o necessário para compilar o backend
+*
+!mvnw
+!pom.xml
+!.mvn
+!src/main
+
+# Configurações locais e segredos que possam estar dentro das pastas liberadas
+**/.env
+**/.env.*
+**/application-local.*
+**/application-*-local.*
+**/application-secret*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.keystore
+**/*.log

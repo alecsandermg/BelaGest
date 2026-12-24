@@ -1,0 +1,257 @@
+<header class="page-header">
+  <div>
+    <h2>Agendamentos</h2>
+    <p class="subtitle">Acompanhe a semana e a agenda de cada dia.</p>
+  </div>
+  <a
+    class="btn btn--primary"
+    routerLink="/agendamentos/novo"
+    [queryParams]="{ data: diaSelecionado() }"
+    >Novo agendamento</a
+  >
+</header>
+
+@if (success(); as message) {
+  <p class="success" role="status">{{ message }}</p>
+}
+@if (actionError(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+
+<nav class="week-nav" aria-label="Navegação entre semanas">
+  <button class="btn btn--secondary" type="button" (click)="semanaAnterior()">
+    <span aria-hidden="true">←</span> Semana anterior
+  </button>
+  <h3 class="week-nav__label" aria-live="polite">{{ rotuloDaSemana() }}</h3>
+  <button class="btn btn--secondary" type="button" (click)="proximaSemana()">
+    Próxima semana <span aria-hidden="true">→</span>
+  </button>
+  <button class="btn btn--secondary week-nav__today" type="button" (click)="irParaHoje()">
+    Hoje
+  </button>
+</nav>
+
+<ul class="week" aria-label="Dias da semana">
+  @for (dia of dias(); track dia) {
+    <li class="week__item">
+      <button
+        class="week__day"
+        type="button"
+        [class.week__day--selected]="dia === diaSelecionado()"
+        [class.week__day--today]="dia === hoje"
+        [attr.aria-pressed]="dia === diaSelecionado()"
+        [attr.aria-current]="dia === hoje ? 'date' : null"
+        [attr.aria-label]="rotuloDia(dia)"
+        (click)="selecionarDia(dia)"
+      >
+        <span class="week__weekday">{{ rotuloDiaSemana(dia) }}</span>
+        <span class="week__number">{{ numeroDoDia(dia) }}</span>
+        @if (!loading() && quantidade(dia) > 0) {
+          <span class="week__count">{{ quantidade(dia) }}</span>
+        }
+        <span class="week__chips" aria-hidden="true">
+          @for (item of resumo(dia); track item.id) {
+            <span class="chip chip--{{ item.status }}"
+              >{{ hora(item.dataHoraInicio) }} {{ item.clienteNome }}</span
+            >
+          }
+          @if (quantidade(dia) > maxChips) {
+            <span class="chip chip--more">+{{ quantidade(dia) - maxChips }} mais</span>
+          }
+        </span>
+      </button>
+    </li>
+  }
+</ul>
+
+<section class="day" aria-labelledby="dia-titulo">
+  <div class="day__header">
+    <h3 id="dia-titulo">{{ rotuloDiaCompleto(diaSelecionado()) }}</h3>
+    <a
+      class="btn btn--secondary"
+      routerLink="/agendamentos/novo"
+      [queryParams]="{ data: diaSelecionado() }"
+      >Agendar neste dia</a
+    >
+  </div>
+
+  @if (loading()) {
+    <p class="state" role="status">Carregando agendamentos…</p>
+  } @else if (loadError(); as message) {
+    <div class="state state--error" role="alert">
+      <p>{{ message }}</p>
+      <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+    </div>
+  } @else if (doDia().length === 0) {
+    <div class="state" role="status">
+      <p class="state__title">Nenhum agendamento neste dia</p>
+      <p>Use “Agendar neste dia” para criar um novo agendamento.</p>
+    </div>
+  } @else {
+    <ul class="agenda">
+      @for (item of doDia(); track item.id) {
+        <li class="appt appt--{{ item.status }}">
+          <div class="appt__header">
+            <p class="appt__time">
+              {{ hora(item.dataHoraInicio) }} – {{ hora(item.dataHoraFim) }}
+              @if (terminaEmOutroDia(item)) {
+                <span class="appt__meta"
+                  >(termina em {{ formatarDataHora(item.dataHoraFim) }})</span
+                >
+              }
+            </p>
+            <span class="badge badge--{{ item.status }}">{{ rotuloStatus[item.status] }}</span>
+          </div>
+
+          <p class="appt__client">{{ item.clienteNome }}</p>
+          <ul class="appt__services">
+            @for (servico of item.servicos; track servico.servicoId) {
+              <li>
+                {{ servico.nome }} — {{ formatarPreco(servico.precoAplicado) }} ·
+                {{ servico.duracaoAplicada }} min
+              </li>
+            }
+          </ul>
+          <p class="appt__total">
+            Total: {{ formatarPreco(item.precoTotal) }} · {{ item.duracaoTotalMinutos }} min
+          </p>
+
+          @if (item.foraDoHorarioComercial) {
+            <p class="warning" role="note">
+              <strong>Atenção:</strong> este agendamento está fora do horário comercial de
+              referência (08:00–22:00).
+            </p>
+          }
+          @if (item.observacoes) {
+            <p class="appt__notes">{{ item.observacoes }}</p>
+          }
+          @if (item.status === 'CANCELADO' && item.dataCancelamento) {
+            <p class="appt__meta">Cancelado em {{ formatarDataHora(item.dataCancelamento) }}</p>
+          }
+
+          @if (cancelandoId() === item.id) {
+            <app-agendamento-cancelamento
+              [agendamento]="item"
+              (cancelado)="aoCancelar($event)"
+              (fechar)="fecharCancelamento()"
+            />
+          } @else if (podeEditar(item.status)) {
+            <div class="appt__actions">
+              @if (podeConfirmar(item.status)) {
+                <button
+                  class="btn btn--primary"
+                  type="button"
+                  [disabled]="processandoId() !== null"
+                  [attr.aria-label]="'Confirmar agendamento de ' + item.clienteNome"
+                  (click)="confirmar(item)"
+                >
+                  {{ processandoId() === item.id ? 'Confirmando…' : 'Confirmar' }}
+                </button>
+              }
+              @if (podeConcluir(item.status)) {
+                <button
+                  class="btn btn--primary"
+                  type="button"
+                  [disabled]="processandoId() !== null"
+                  [attr.aria-label]="'Concluir agendamento de ' + item.clienteNome"
+                  (click)="concluir(item)"
+                >
+                  {{ processandoId() === item.id ? 'Concluindo…' : 'Concluir' }}
+                </button>
+              }
+              <a
+                class="btn btn--secondary"
+                [routerLink]="['/agendamentos', item.id, 'editar']"
+                [attr.aria-label]="'Editar agendamento de ' + item.clienteNome"
+                >Editar</a
+              >
+              @if (podeCancelar(item.status)) {
+                <button
+                  class="btn btn--danger"
+                  type="button"
+                  [disabled]="processandoId() !== null"
+                  [attr.aria-label]="'Cancelar agendamento de ' + item.clienteNome"
+                  (click)="pedirCancelamento(item.id)"
+                >
+                  Cancelar
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="appt__meta">Registro histórico: não pode ser editado.</p>
+          }
+
+          @if (item.status === 'CONCLUIDO' && recebimento()?.id !== item.id) {
+            @if (saldos().get(item.id); as saldo) {
+              <div class="financeiro">
+                @switch (saldo.estado) {
+                  @case ('carregando') {
+                    <p class="appt__meta" role="status">Verificando valores recebidos…</p>
+                  }
+                  @case ('erro') {
+                    <p class="financeiro__erro" role="alert">{{ saldo.mensagem }}</p>
+                    <button
+                      class="btn btn--secondary"
+                      type="button"
+                      [attr.aria-label]="'Tentar carregar os valores de ' + item.clienteNome + ' novamente'"
+                      (click)="carregarSaldo(item.id)"
+                    >
+                      Tentar novamente
+                    </button>
+                  }
+                  @case ('ok') {
+                    @if (saldo.restante === 0) {
+                      <p class="badge">Pago integralmente</p>
+                    } @else {
+                      <dl class="financeiro__valores">
+                        <div><dt>Total</dt><dd data-valor="total">{{ formatarPreco(item.precoTotal) }}</dd></div>
+                        <div><dt>Recebido</dt><dd data-valor="recebido">{{ formatarPreco(saldo.recebido) }}</dd></div>
+                        <div><dt>Saldo restante</dt><dd data-valor="restante">{{ formatarPreco(saldo.restante) }}</dd></div>
+                      </dl>
+                      <button
+                        class="btn btn--primary"
+                        type="button"
+                        [id]="'receber-' + item.id"
+                        [attr.aria-label]="'Registrar recebimento de ' + item.clienteNome"
+                        (click)="registrarRecebimento(item.id)"
+                      >
+                        Registrar recebimento
+                      </button>
+                    }
+                  }
+                }
+              </div>
+            }
+          }
+
+          @if (recebimento(); as etapa) {
+            @if (etapa.id === item.id && (etapa.formulario || !quitado(item.id))) {
+              <section class="recebimento" aria-labelledby="recebimento-titulo">
+                <h4 #tituloRecebimento id="recebimento-titulo" class="recebimento__titulo" tabindex="-1">
+                  {{ etapa.formulario ? 'Registrar recebimento' : 'Atendimento concluído!' }}
+                </h4>
+                @if (etapa.formulario) {
+                  <app-lancamento-form
+                    [agendamento]="item"
+                    (salvo)="aoReceber($event)"
+                    (fechar)="fecharRecebimento()"
+                  />
+                } @else {
+                  <p class="recebimento__texto">Deseja registrar o pagamento deste atendimento agora?</p>
+                  <div class="appt__actions">
+                    <button class="btn btn--primary" type="button" (click)="registrarRecebimento(item.id)">
+                      Registrar recebimento
+                    </button>
+                    <button class="btn btn--secondary" type="button" (click)="fecharRecebimento()">
+                      Agora não
+                    </button>
+                  </div>
+                }
+              </section>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

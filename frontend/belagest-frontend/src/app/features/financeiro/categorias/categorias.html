@@ -1,0 +1,150 @@
+<header class="page-header">
+  <div>
+    <h2>Categorias</h2>
+    <p class="subtitle">Organize suas receitas e despesas. Categorias não são excluídas: apenas desativadas.</p>
+  </div>
+</header>
+
+@if (mensagem(); as texto) {
+  <p class="success" role="status">{{ texto }}</p>
+}
+
+<div class="tipos" role="group" aria-label="Tipo de categoria">
+  @for (t of tipos; track t.valor) {
+    <button
+      class="btn tipos__botao"
+      [class.btn--primary]="tipo() === t.valor"
+      [class.btn--secondary]="tipo() !== t.valor"
+      type="button"
+      [attr.aria-pressed]="tipo() === t.valor"
+      (click)="selecionarTipo(t.valor)"
+    >
+      {{ t.rotulo }}
+    </button>
+  }
+</div>
+
+<form class="card nova" (submit)="$event.preventDefault(); criar()" novalidate>
+  <label class="form-label" for="nova-categoria">Nova categoria de {{ rotuloTipo() }}</label>
+  <div class="nova__linha">
+    <input
+      id="nova-categoria"
+      class="form-control"
+      type="text"
+      maxlength="80"
+      [formControl]="novoNome"
+      [attr.aria-invalid]="mostrarErroNovo()"
+      [attr.aria-describedby]="mostrarErroNovo() || erroCriacao() ? 'nova-erro' : null"
+    />
+    <button class="btn btn--primary" type="submit" [disabled]="criando()">
+      {{ criando() ? 'Criando…' : 'Criar categoria' }}
+    </button>
+  </div>
+  @if (mostrarErroNovo()) {
+    <p id="nova-erro" class="form-error">{{ erroDeNome(novoNome) }}</p>
+  } @else if (erroCriacao(); as texto) {
+    <p id="nova-erro" class="form-error" role="alert">{{ texto }}</p>
+  }
+</form>
+
+<label class="inativas">
+  <input type="checkbox" [checked]="mostrarInativas()" (change)="alternarInativas($event)" />
+  Mostrar categorias inativas
+</label>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando categorias…</p>
+} @else if (erro(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+} @else if (visiveis().length === 0) {
+  <div class="state">
+    <p class="state__title">Nenhuma categoria de {{ rotuloTipo() }}</p>
+    <p>
+      {{ doTipo().length > 0 ? 'Todas as categorias deste tipo estão inativas.' : 'Crie a primeira categoria acima.' }}
+    </p>
+  </div>
+} @else {
+  <ul class="lista" [attr.aria-label]="'Categorias de ' + rotuloTipo()">
+    @for (c of visiveis(); track c.id) {
+      <li class="item" [class.item--inativa]="!c.ativa" [attr.data-categoria]="c.id">
+        @if (editandoId() === c.id) {
+          <form class="item__edicao" (submit)="$event.preventDefault(); salvarEdicao(c)" novalidate>
+            <label class="form-label" [for]="'nome-' + c.id">Nome da categoria</label>
+            <input
+              [id]="'nome-' + c.id"
+              class="form-control"
+              type="text"
+              maxlength="80"
+              [formControl]="edicaoNome"
+              [attr.aria-invalid]="edicaoNome.invalid"
+            />
+            @if (edicaoNome.invalid && edicaoNome.touched) {
+              <p class="form-error">{{ erroDeNome(edicaoNome) }}</p>
+            }
+            <p class="form-hint">O tipo ({{ rotuloTipo() }}) não pode ser alterado.</p>
+            <div class="acoes">
+              <button class="btn btn--primary" type="submit" [disabled]="processandoId() === c.id">
+                {{ processandoId() === c.id ? 'Salvando…' : 'Salvar nome' }}
+              </button>
+              <button class="btn btn--secondary" type="button" [disabled]="processandoId() === c.id" (click)="cancelarEdicao()">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        } @else {
+          <div class="item__topo">
+            <p class="item__nome">{{ c.nome }}</p>
+            <span class="chip" [class.chip--inativa]="!c.ativa">
+              <span aria-hidden="true">{{ c.ativa ? '✓' : '⏸' }}</span> {{ c.ativa ? 'Ativa' : 'Inativa' }}
+            </span>
+          </div>
+          @if (confirmandoId() === c.id) {
+            <div class="painel" role="group" [attr.aria-label]="'Confirmar desativação de ' + c.nome">
+              <p>
+                Desativar “{{ c.nome }}”? Ela deixa de aparecer ao criar novos lançamentos; os já existentes
+                continuam com esta categoria.
+              </p>
+              <div class="acoes">
+                <button class="btn btn--danger" type="button" [disabled]="processandoId() === c.id" (click)="confirmarDesativacao(c)">
+                  {{ processandoId() === c.id ? 'Desativando…' : 'Confirmar desativação' }}
+                </button>
+                <button class="btn btn--secondary" type="button" [disabled]="processandoId() === c.id" (click)="cancelarDesativacao()">
+                  Voltar
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="acoes">
+              <button class="btn btn--secondary" type="button" [attr.aria-label]="'Renomear ' + c.nome" (click)="editar(c)">
+                Renomear
+              </button>
+              @if (c.ativa) {
+                <button class="btn btn--secondary" type="button" [attr.aria-label]="'Desativar ' + c.nome" (click)="pedirDesativacao(c)">
+                  Desativar
+                </button>
+              } @else {
+                <button
+                  class="btn btn--secondary"
+                  type="button"
+                  [attr.aria-label]="'Ativar ' + c.nome"
+                  [disabled]="processandoId() === c.id"
+                  (click)="ativar(c)"
+                >
+                  {{ processandoId() === c.id ? 'Ativando…' : 'Ativar' }}
+                </button>
+              }
+            </div>
+          }
+        }
+        @if (erroLinha(); as e) {
+          @if (e.id === c.id) {
+            <p class="alert" role="alert">{{ e.mensagem }}</p>
+          }
+        }
+      </li>
+    }
+  </ul>
+}

@@ -1,0 +1,65 @@
+<form
+  class="painel"
+  [formGroup]="form"
+  (submit)="$event.preventDefault(); confirmar()"
+  [attr.aria-label]="textos().titulo"
+  novalidate
+>
+  <h4 class="painel__titulo">{{ textos().titulo }}</h4>
+  <p class="painel__aviso">{{ textos().aviso }}</p>
+  @if (modo() === 'estorno' && restante() !== null) {
+    <p class="painel__texto">Saldo estornável: <strong>{{ formatarMoeda(restante()!) }}</strong></p>
+  }
+  <div class="painel__campos">
+    <div class="field">
+      <label class="form-label" for="est-valor">{{ textos().valor }}</label>
+      @if (modo() === 'correcao') {
+        <input id="est-valor" class="form-control" type="number" formControlName="valor" readonly />
+        <p class="form-hint">Igual ao valor do estorno ({{ formatarMoeda(lancamento().valor) }}).</p>
+      } @else {
+        <input
+          id="est-valor"
+          class="form-control"
+          type="number"
+          min="0.01"
+          step="0.01"
+          formControlName="valor"
+        />
+      }
+    </div>
+    <div class="field">
+      <label class="form-label" for="est-data">{{ textos().data }}</label>
+      <input
+        id="est-data"
+        class="form-control"
+        type="date"
+        [max]="hoje"
+        [attr.min]="modo() === 'estorno' ? dataMinima() : null"
+        formControlName="dataPagamento"
+      />
+    </div>
+    <div class="field">
+      <label class="form-label" for="est-forma">{{ textos().forma }}</label>
+      <select id="est-forma" class="form-control" formControlName="formaPagamento">
+        <option value="">Selecione</option>
+        @for (f of formas; track f.valor) {
+          <option [value]="f.valor">{{ f.rotulo }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (erroForm(); as texto) {
+    <p class="form-error" role="alert">{{ texto }}</p>
+  }
+  @if (erroApi(); as texto) {
+    <p class="alert" role="alert">{{ texto }}</p>
+  }
+  <div class="actions">
+    <button class="btn btn--primary" type="submit" [disabled]="processando()">
+      {{ processando() ? textos().emAndamento : textos().confirmar }}
+    </button>
+    <button class="btn btn--secondary" type="button" [disabled]="processando()" (click)="fechar.emit()">
+      Voltar
+    </button>
+  </div>
+</form>

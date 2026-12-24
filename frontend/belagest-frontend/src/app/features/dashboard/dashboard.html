@@ -4,31 +4,118 @@
 </header>
 
 <section class="kpis" aria-labelledby="kpis-title">
-  <h3 id="kpis-title" class="sr-only">Resumo do mês</h3>
+  <h3 id="kpis-title" class="sr-only">Resumo</h3>
   <dl class="kpis__grid">
-    @for (kpi of kpis; track kpi.label) {
+    @for (kpi of kpis(); track kpi.label) {
       <div class="kpi">
         <dt class="kpi__label">{{ kpi.label }}</dt>
-        <dd class="kpi__value">
-          <span aria-hidden="true">—</span>
-          <span class="sr-only">Indisponível</span>
+        <dd class="kpi__value" [attr.aria-busy]="kpi.estado === 'carregando'">
+          @switch (kpi.estado) {
+            @case ('valor') {
+              {{ kpi.valor }}
+            }
+            @case ('carregando') {
+              <span aria-hidden="true">…</span>
+              <span class="sr-only">Carregando</span>
+            }
+            @default {
+              <span aria-hidden="true">—</span>
+              <span class="sr-only">Indisponível</span>
+            }
+          }
         </dd>
       </div>
     }
   </dl>
+
+  @if (clientesError(); as message) {
+    <div class="kpis__error" role="alert">
+      <p><strong>Clientes:</strong> {{ message }}</p>
+      <button
+        class="btn btn--secondary"
+        type="button"
+        aria-label="Tentar carregar o total de clientes novamente"
+        (click)="carregarClientes()"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  }
+  @if (atendimentosError(); as message) {
+    <div class="kpis__error" role="alert">
+      <p><strong>Atendimentos:</strong> {{ message }}</p>
+      <button
+        class="btn btn--secondary"
+        type="button"
+        aria-label="Tentar carregar os atendimentos do mês novamente"
+        (click)="carregarAtendimentos()"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  }
+  @if (faturamentoError(); as message) {
+    <div class="kpis__error" role="alert">
+      <p><strong>Faturamento:</strong> {{ message }}</p>
+      <button
+        class="btn btn--secondary"
+        type="button"
+        aria-label="Tentar carregar o faturamento do mês novamente"
+        (click)="carregarFaturamento()"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  }
 </section>
 
 <div class="panels">
   <section class="card" aria-labelledby="appointments-title">
     <h3 id="appointments-title" class="card__title">Próximos agendamentos</h3>
-    <div class="empty">
-      <svg class="empty__icon" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
-        <rect x="3.5" y="5" width="17" height="15.5" rx="3" stroke="currentColor" stroke-width="1.5" />
-        <path d="M3.5 10h17M8 3.5V7M16 3.5V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-      </svg>
-      <p class="empty__title">Nenhum agendamento por aqui</p>
-      <p class="empty__text">Seus próximos horários aparecerão neste espaço.</p>
-    </div>
+    @if (agendamentosLoading()) {
+      <div class="empty" role="status">
+        <p class="empty__text">Carregando agendamentos…</p>
+      </div>
+    } @else if (agendamentosError(); as message) {
+      <div class="empty empty--error" role="alert">
+        <p class="empty__title">{{ message }}</p>
+        <button
+          class="btn btn--secondary"
+          type="button"
+          aria-label="Tentar carregar os agendamentos novamente"
+          (click)="carregarAgendamentos()"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (itensProximos().length === 0) {
+      <div class="empty">
+        <svg class="empty__icon" width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3" stroke="currentColor" stroke-width="1.5" />
+          <path d="M3.5 10h17M8 3.5V7M16 3.5V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        </svg>
+        <p class="empty__title">Nenhum agendamento por aqui</p>
+        <p class="empty__text">Seus próximos horários aparecerão neste espaço.</p>
+      </div>
+    } @else {
+      <ul class="upcoming">
+        @for (item of itensProximos(); track item.id) {
+          <li class="upcoming__item">
+            <div class="upcoming__when">
+              <time class="upcoming__time" [attr.datetime]="item.inicio">{{ item.hora }}</time>
+              @if (item.data) {
+                <span class="upcoming__date">{{ item.data }}</span>
+              }
+            </div>
+            <div class="upcoming__body">
+              <p class="upcoming__client">{{ item.clienteNome }}</p>
+              <p class="upcoming__services">{{ item.servicos }}</p>
+            </div>
+            <span class="badge badge--{{ item.status }}">{{ item.rotuloStatus }}</span>
+          </li>
+        }
+      </ul>
+    }
   </section>
 
   <section class="card" aria-labelledby="actions-title">

@@ -1,0 +1,112 @@
+<header class="page-header">
+  <div>
+    <h2>Serviços</h2>
+    <p class="subtitle">Gerencie seus serviços e informações.</p>
+  </div>
+  <a class="btn btn--primary" routerLink="/servicos/novo">Novo serviço</a>
+</header>
+
+<label class="filter">
+  <input
+    type="checkbox"
+    [checked]="incluirInativos()"
+    [disabled]="changingId() !== null"
+    (change)="onFilter($event)"
+  />
+  Incluir serviços inativos
+</label>
+
+@if (actionError(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+@if (success(); as message) {
+  <p class="success" role="status">{{ message }}</p>
+}
+@if (loading()) {
+  <p class="state" role="status">Carregando serviços…</p>
+} @else if (loadError(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (servicos().length === 0) {
+  <div class="state">
+    <p class="state__title">Nenhum serviço encontrado</p>
+    <p>
+      {{
+        incluirInativos()
+          ? 'Cadastre seu primeiro serviço para começar.'
+          : 'Não há serviços ativos. Inclua os inativos para visualizá-los.'
+      }}
+    </p>
+    <a class="btn btn--primary" routerLink="/servicos/novo">Novo serviço</a>
+  </div>
+} @else {
+  <ul class="list">
+    @for (servico of servicos(); track servico.id) {
+      <li class="item">
+        <div class="item__info">
+          <p class="item__name">{{ servico.nome }}</p>
+          <p class="item__meta notes">{{ servico.descricao || 'Sem descrição' }}</p>
+          <p class="item__meta">
+            {{ formatarPreco(servico.preco) }} · {{ servico.duracaoMinutos }} min
+          </p>
+          <p class="item__meta">Status: {{ servico.ativo ? 'Ativo' : 'Inativo' }}</p>
+        </div>
+        @if (confirmingId() === servico.id) {
+          <div
+            class="item__confirm"
+            role="group"
+            [attr.aria-label]="'Confirmar alteração de ' + servico.nome"
+          >
+            <p class="item__confirm-text">
+              {{ servico.ativo ? 'Desativar' : 'Reativar' }} {{ servico.nome }}?
+            </p>
+            <button
+              class="btn btn--primary"
+              type="button"
+              [disabled]="changingId() !== null"
+              (click)="confirmChange(servico)"
+            >
+              {{ changingId() === servico.id ? 'Salvando…' : 'Confirmar' }}
+            </button>
+            <button
+              class="btn btn--secondary"
+              type="button"
+              [disabled]="changingId() !== null"
+              (click)="cancelChange()"
+            >
+              Cancelar
+            </button>
+          </div>
+        } @else {
+          <div class="item__actions">
+            <a
+              class="btn btn--secondary"
+              [routerLink]="['/servicos', servico.id]"
+              [attr.aria-label]="'Ver ' + servico.nome"
+              >Ver</a
+            >
+            <a
+              class="btn btn--secondary"
+              [routerLink]="['/servicos', servico.id, 'editar']"
+              [attr.aria-label]="'Editar ' + servico.nome"
+              >Editar</a
+            >
+            <button
+              class="btn"
+              [class.btn--danger]="servico.ativo"
+              [class.btn--secondary]="!servico.ativo"
+              type="button"
+              [disabled]="changingId() !== null"
+              [attr.aria-label]="(servico.ativo ? 'Desativar ' : 'Reativar ') + servico.nome"
+              (click)="askChange(servico.id)"
+            >
+              {{ servico.ativo ? 'Desativar' : 'Reativar' }}
+            </button>
+          </div>
+        }
+      </li>
+    }
+  </ul>
+}

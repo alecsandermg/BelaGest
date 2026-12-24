@@ -1,0 +1,48 @@
+:host {
+  display: block;
+}
+
+.tabs {
+  margin-bottom: var(--space-5);
+  overflow-x: auto;
+}
+
+.tabs__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-2);
+  list-style: none;
+}
+
+.tabs__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-action-strong);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+// The active tab is also marked by underline, not only by color
+.tabs__link--active {
+  border-color: var(--color-action-strong);
+  background: var(--color-action-strong);
+  color: var(--color-surface);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

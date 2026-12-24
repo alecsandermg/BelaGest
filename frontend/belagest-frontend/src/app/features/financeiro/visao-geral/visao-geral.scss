@@ -1,0 +1,270 @@
+:host {
+  display: block;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.card,
+.cartao {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.card {
+  padding: var(--space-5);
+}
+
+.card__title,
+.resumo__title {
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-lg);
+}
+
+.periodo {
+  margin-bottom: var(--space-6);
+}
+
+.periodo__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+
+  @media (min-width: 640px) {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+}
+
+.periodo__campo {
+  flex: 0 1 14rem;
+}
+
+.form-error {
+  margin: var(--space-3) 0 0;
+}
+
+.resumo {
+  margin-bottom: var(--space-6);
+}
+
+.resumo__periodo {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+}
+
+.cartoes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin: 0;
+
+  @media (min-width: 560px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 1100px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-top: 3px solid var(--color-bg-secondary);
+
+  dd {
+    margin: 0;
+  }
+}
+
+.cartao--destaque {
+  border-top-color: var(--color-action-strong);
+}
+
+.cartao__rotulo {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.cartao__valor {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h2);
+  font-weight: 600;
+  line-height: var(--line-height-heading);
+  color: var(--color-action-strong);
+  overflow-wrap: anywhere;
+}
+
+.cartao__valor--negativo {
+  color: var(--color-danger);
+}
+
+.cartao__ajuda {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.cartao__situacao {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text);
+}
+
+.paineis {
+  display: grid;
+  gap: var(--space-5);
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.state__title {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.state--error {
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger);
+}
+
+.grupo + .grupo,
+.pendencias + .pendencias {
+  margin-top: var(--space-5);
+}
+
+.grupo__titulo {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-base);
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+
+.barras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barra__texto {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.barra__nome {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.barra__valor {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.barra__trilho {
+  height: 0.5rem;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-secondary);
+  overflow: hidden;
+}
+
+.barra__preenchimento {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-action-strong);
+}
+
+// Groups are told apart by their headings and fill pattern, not only by color
+.barra__preenchimento--despesas {
+  background: var(--color-secondary);
+}
+
+.barra__preenchimento--estornos {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-danger),
+    var(--color-danger) 4px,
+    var(--color-surface) 4px,
+    var(--color-surface) 7px
+  );
+}
+
+.barra__detalhe {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.pendencias__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+
+.pendencias__linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.pendencias__link {
+  color: var(--color-action-strong);
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

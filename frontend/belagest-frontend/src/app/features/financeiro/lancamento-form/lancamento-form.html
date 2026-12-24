@@ -1,0 +1,288 @@
+@if (!agendamento()) {
+  <a class="back" [routerLink]="voltar">← {{ editando() ? 'Voltar aos detalhes' : 'Voltar para lançamentos' }}</a>
+  <header class="page-header">
+    <h2>{{ editando() ? 'Editar lançamento' : 'Novo lançamento' }}</h2>
+  </header>
+}
+
+@if (loading()) {
+  <p class="state" role="status">Carregando lançamento…</p>
+} @else if (loadError(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="carregar()">Tentar novamente</button>
+  </div>
+} @else if (bloqueado()) {
+  <div class="state" role="status">
+    <p class="state__title">Este lançamento não pode ser editado</p>
+    <p>Somente lançamentos pendentes podem ser editados.</p>
+    <a class="btn btn--secondary" [routerLink]="voltar">Ver detalhes</a>
+  </div>
+} @else if (agendamento() && saldoErro() && recebido() === null) {
+  <div class="state state--error" role="alert">
+    <p>{{ saldoErro() }}</p>
+    <div class="actions">
+      <button class="btn btn--secondary" type="button" (click)="carregarSaldo()">Tentar novamente</button>
+      <button class="btn btn--secondary" type="button" (click)="fechar.emit()">Fechar</button>
+    </div>
+  </div>
+} @else if (agendamento() && recebido() === null) {
+  <p class="state" role="status">Verificando valores recebidos…</p>
+} @else if (agendamento() && saldo() === 0) {
+  <div class="state" role="status">
+    <p class="state__title">Este atendimento já está totalmente pago</p>
+    <button class="btn btn--secondary" type="button" (click)="fechar.emit()">Fechar</button>
+  </div>
+} @else {
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="enviar()" novalidate>
+    @if (agendamento(); as atendimento) {
+      <p class="readonly">
+        Receita de <strong>{{ atendimento.clienteNome }}</strong>, vinculada a este atendimento.
+      </p>
+      <dl class="saldo">
+        <div><dt>Total do atendimento</dt><dd data-saldo="total">{{ formatarMoeda(atendimento.precoTotal) }}</dd></div>
+        <div><dt>Já recebido</dt><dd data-saldo="recebido">{{ formatarMoeda(recebido() ?? 0) }}</dd></div>
+        <div><dt>Este recebimento</dt><dd data-saldo="atual">{{ formatarMoeda(valorDesteRecebimento()) }}</dd></div>
+        <div><dt>Saldo restante após</dt><dd data-saldo="restante">{{ formatarMoeda(saldoApos()) }}</dd></div>
+      </dl>
+      @if (status() === 'PENDENTE') {
+        <p class="form-hint">Um recebimento pendente só reduz o saldo quando for pago.</p>
+      }
+    }
+    @if (errorMessage(); as texto) {
+      <p class="alert" role="alert">{{ texto }}</p>
+    }
+    @if (categoriasErro(); as texto) {
+      <p class="alert" role="alert">
+        {{ texto }}
+        <button class="btn btn--secondary" type="button" (click)="carregarCategorias()">Tentar novamente</button>
+      </p>
+    }
+    @if (referenciasErro(); as texto) {
+      <p class="form-hint" role="status">{{ texto }}</p>
+    }
+
+    @if (editando()) {
+      <p class="readonly" data-testid="tipo-fixo">
+        Tipo: <strong>{{ tipoRotulos[tipo()] }}</strong> (não pode ser alterado)
+        @if (lancamento()?.agendamentoId; as agendamento) {
+          · Agendamento nº {{ agendamento }} (não pode ser alterado)
+        }
+      </p>
+    } @else {
+      @if (!agendamento()) {
+        <fieldset class="field fieldset">
+          <legend class="form-label">Tipo *</legend>
+          <label class="opcao"><input type="radio" formControlName="tipo" value="RECEITA" /> Receita</label>
+          <label class="opcao"><input type="radio" formControlName="tipo" value="DESPESA" /> Despesa</label>
+        </fieldset>
+      }
+
+      <fieldset class="field fieldset">
+        <legend class="form-label">Situação inicial *</legend>
+        <label class="opcao"><input type="radio" formControlName="status" value="PENDENTE" /> Pendente</label>
+        <label class="opcao"><input type="radio" formControlName="status" value="PAGO" /> Pago</label>
+      </fieldset>
+    }
+
+    <div class="field">
+      <label class="form-label" for="descricao">Descrição *</label>
+      <input
+        id="descricao"
+        class="form-control"
+        type="text"
+        formControlName="descricao"
+        [attr.aria-invalid]="mostrarErro('descricao')"
+        [attr.aria-describedby]="mostrarErro('descricao') ? 'descricao-erro' : null"
+      />
+      @if (mostrarErro('descricao')) {
+        <p id="descricao-erro" class="form-error">{{ erroDe('descricao') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="valor">Valor (R$) *</label>
+      <input
+        id="valor"
+        class="form-control"
+        type="number"
+        min="0.01"
+        step="0.01"
+        formControlName="valor"
+        [attr.aria-invalid]="mostrarErro('valor')"
+        [attr.aria-describedby]="mostrarErro('valor') ? 'valor-erro' : null"
+      />
+      @if (mostrarErro('valor')) {
+        <p id="valor-erro" class="form-error">{{ erroDe('valor') }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="categoriaId">Categoria *</label>
+      <select
+        id="categoriaId"
+        class="form-control"
+        formControlName="categoriaId"
+        [attr.aria-invalid]="mostrarErro('categoriaId')"
+        [attr.aria-describedby]="mostrarErro('categoriaId') ? 'categoriaId-erro' : null"
+      >
+        <option value="">Selecione</option>
+        @for (c of categoriasDoTipo(); track c.id) {
+          <option [value]="c.id">{{ c.nome }}</option>
+        }
+      </select>
+      @if (mostrarErro('categoriaId')) {
+        <p id="categoriaId-erro" class="form-error">{{ erroDe('categoriaId') }}</p>
+      }
+    </div>
+
+    @if (editando() || status() === 'PENDENTE') {
+      <div class="field">
+        <label class="form-label" for="dataVencimento">Data de vencimento *</label>
+        <input
+          id="dataVencimento"
+          class="form-control"
+          type="date"
+          formControlName="dataVencimento"
+          [attr.aria-invalid]="mostrarErro('dataVencimento')"
+          [attr.aria-describedby]="mostrarErro('dataVencimento') ? 'dataVencimento-erro' : null"
+        />
+        @if (mostrarErro('dataVencimento')) {
+          <p id="dataVencimento-erro" class="form-error">{{ erroDe('dataVencimento') }}</p>
+        }
+      </div>
+    } @else {
+      <div class="field">
+        <label class="form-label" for="dataVencimento">Data de vencimento</label>
+        <input id="dataVencimento" class="form-control" type="date" formControlName="dataVencimento" />
+      </div>
+      <div class="field">
+        <label class="form-label" for="dataPagamento">Data do pagamento *</label>
+        <input
+          id="dataPagamento"
+          class="form-control"
+          type="date"
+          [max]="hoje"
+          formControlName="dataPagamento"
+          [attr.aria-invalid]="mostrarErro('dataPagamento')"
+          [attr.aria-describedby]="mostrarErro('dataPagamento') ? 'dataPagamento-erro' : null"
+        />
+        @if (mostrarErro('dataPagamento')) {
+          <p id="dataPagamento-erro" class="form-error">{{ erroDe('dataPagamento') }}</p>
+        }
+      </div>
+      <div class="field">
+        <label class="form-label" for="formaPagamento">Forma de pagamento *</label>
+        <select
+          id="formaPagamento"
+          class="form-control"
+          formControlName="formaPagamento"
+          [attr.aria-invalid]="mostrarErro('formaPagamento')"
+          [attr.aria-describedby]="mostrarErro('formaPagamento') ? 'formaPagamento-erro' : null"
+        >
+          <option value="">Selecione</option>
+          @for (f of formas; track f.valor) {
+            <option [value]="f.valor">{{ f.rotulo }}</option>
+          }
+        </select>
+        @if (mostrarErro('formaPagamento')) {
+          <p id="formaPagamento-erro" class="form-error">{{ erroDe('formaPagamento') }}</p>
+        }
+      </div>
+    }
+
+    @if (mostraVinculo()) {
+      <fieldset class="field fieldset">
+        <legend class="form-label">Vincular a</legend>
+        <label class="opcao"><input type="radio" formControlName="vinculo" value="NENHUM" /> Nenhum</label>
+        <label class="opcao"><input type="radio" formControlName="vinculo" value="CLIENTE" /> Uma cliente</label>
+        <label class="opcao"><input type="radio" formControlName="vinculo" value="AGENDAMENTO" /> Um agendamento</label>
+        <p class="form-hint">Com agendamento, a cliente é a do próprio agendamento.</p>
+      </fieldset>
+
+      @if (vinculo() === 'CLIENTE') {
+        <div class="field">
+          <label class="form-label" for="clienteId">Cliente *</label>
+          <select
+            id="clienteId"
+            class="form-control"
+            formControlName="clienteId"
+            [attr.aria-invalid]="mostrarErro('clienteId')"
+            [attr.aria-describedby]="mostrarErro('clienteId') ? 'clienteId-erro' : null"
+          >
+            <option value="">Selecione</option>
+            @for (c of clientes(); track c.id) {
+              <option [value]="c.id">{{ c.nome }}</option>
+            }
+          </select>
+          @if (mostrarErro('clienteId')) {
+            <p id="clienteId-erro" class="form-error">{{ erroDe('clienteId') }}</p>
+          }
+        </div>
+      }
+      @if (vinculo() === 'AGENDAMENTO') {
+        <div class="field">
+          <label class="form-label" for="agendamentoId">Agendamento *</label>
+          <select
+            id="agendamentoId"
+            class="form-control"
+            formControlName="agendamentoId"
+            [attr.aria-invalid]="mostrarErro('agendamentoId')"
+            [attr.aria-describedby]="mostrarErro('agendamentoId') ? 'agendamentoId-erro' : 'agendamentoId-ajuda'"
+          >
+            <option value="">Selecione</option>
+            @for (a of agendamentosDisponiveis(); track a.id) {
+              <option [value]="a.id">{{ rotuloAgendamento(a) }}</option>
+            }
+          </select>
+          <p id="agendamentoId-ajuda" class="form-hint">
+            Agendamentos dos últimos e próximos 90 dias, exceto cancelados.
+          </p>
+          @if (mostrarErro('agendamentoId')) {
+            <p id="agendamentoId-erro" class="form-error">{{ erroDe('agendamentoId') }}</p>
+          }
+        </div>
+      }
+    }
+
+    @if (mostraClienteNaEdicao()) {
+      <div class="field">
+        <label class="form-label" for="clienteId">Cliente</label>
+        <select id="clienteId" class="form-control" formControlName="clienteId">
+          <option value="">Sem cliente</option>
+          @for (c of clientes(); track c.id) {
+            <option [value]="c.id">{{ c.nome }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="field">
+      <label class="form-label" for="observacoes">Observações</label>
+      <textarea
+        id="observacoes"
+        class="form-control"
+        rows="3"
+        formControlName="observacoes"
+        [attr.aria-invalid]="mostrarErro('observacoes')"
+        [attr.aria-describedby]="mostrarErro('observacoes') ? 'observacoes-erro' : null"
+      ></textarea>
+      @if (mostrarErro('observacoes')) {
+        <p id="observacoes-erro" class="form-error">{{ erroDe('observacoes') }}</p>
+      }
+    </div>
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Salvando…' : 'Salvar' }}
+      </button>
+      @if (agendamento()) {
+        <button class="btn btn--secondary" type="button" [disabled]="saving()" (click)="fechar.emit()">
+          Fechar
+        </button>
+      } @else {
+        <a class="btn btn--secondary" [routerLink]="voltar">Cancelar</a>
+      }
+    </div>
+  </form>
+}

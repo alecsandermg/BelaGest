@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+.cancel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+
+.cancel__texto,
+.cancel__aviso {
+  margin: 0;
+}
+
+.cancel__aviso {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.cancel__estado {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.cancel__estado--erro {
+  color: var(--color-danger);
+
+  p {
+    margin: 0 0 var(--space-3);
+  }
+}
+
+.cancel__erro {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-danger);
+}
+
+.cancel__totais {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.receita {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.receita__titulo {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.receita__dados {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (min-width: 640px) {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+}
+
+.receita__campos {
+  display: grid;
+  gap: var(--space-3);
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.receita__nota {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.cancel__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.form-error {
+  margin: 0;
+}

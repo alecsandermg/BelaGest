@@ -1,0 +1,126 @@
+<header class="page-header">
+  <div>
+    <h2>{{ textos.titulo }}</h2>
+    <p class="subtitle">{{ textos.subtitulo }}</p>
+  </div>
+  <button class="btn btn--secondary" type="button" (click)="atualizar()" [disabled]="loading()">Atualizar</button>
+</header>
+
+@if (mensagem(); as texto) {
+  <p class="success" role="status">{{ texto }}</p>
+}
+
+<dl class="totais" aria-label="Resumo do saldo em aberto">
+  <div class="total">
+    <dt>{{ textos.total }}</dt>
+    <dd data-total="aberto">{{ totalEmAberto() === null ? '—' : formatarMoeda(totalEmAberto()!) }}</dd>
+  </div>
+  <div class="total">
+    <dt>{{ textos.vencido }}</dt>
+    <dd data-total="vencido">{{ totalVencido() === null ? '—' : formatarMoeda(totalVencido()!) }}</dd>
+  </div>
+</dl>
+@if (resumoErro()) {
+  <p class="form-hint" role="status">Não foi possível carregar os totais; a lista abaixo continua disponível.</p>
+}
+
+<div class="abas" role="group" aria-label="Situação do vencimento">
+  @for (a of abas; track a.rotulo) {
+    <button
+      class="btn"
+      [class.btn--primary]="aba() === a.valor"
+      [class.btn--secondary]="aba() !== a.valor"
+      type="button"
+      [attr.aria-pressed]="aba() === a.valor"
+      (click)="selecionarAba(a.valor)"
+    >
+      {{ a.rotulo }}
+    </button>
+  }
+</div>
+
+<form class="filtros card" (submit)="$event.preventDefault(); filtrar()">
+  <div class="field">
+    <label class="form-label" for="p-categoria">Categoria</label>
+    <select id="p-categoria" class="form-control" [formControl]="categoria">
+      <option value="">Todas</option>
+      @for (c of categorias(); track c.id) {
+        <option [value]="c.id">{{ c.nome }}{{ c.ativa ? '' : ' (inativa)' }}</option>
+      }
+    </select>
+  </div>
+  @if (tipo === 'RECEITA') {
+    <div class="field">
+      <label class="form-label" for="p-cliente">Cliente</label>
+      <select id="p-cliente" class="form-control" [formControl]="cliente">
+        <option value="">Todas</option>
+        @for (c of clientes(); track c.id) {
+          <option [value]="c.id">{{ c.nome }}</option>
+        }
+      </select>
+    </div>
+  }
+  <div class="filtros__acoes">
+    <button class="btn btn--primary" type="submit">Filtrar</button>
+    <button class="btn btn--secondary" type="button" (click)="limparFiltros()">Limpar filtros</button>
+  </div>
+</form>
+
+@if (loading()) {
+  <p class="state" role="status">Carregando…</p>
+} @else if (erro(); as texto) {
+  <div class="state state--error" role="alert">
+    <p>{{ texto }}</p>
+    <button class="btn btn--secondary" type="button" (click)="atualizar()">Tentar novamente</button>
+  </div>
+} @else if (resultado(); as r) {
+  @if (r.conteudo.length === 0) {
+    <div class="state">
+      <p class="state__title">{{ textos.vazio }}</p>
+      <p>Nenhum lançamento pendente corresponde a esta seleção.</p>
+    </div>
+  } @else {
+    <p class="contagem" aria-live="polite">{{ r.totalElementos }} lançamento(s)</p>
+    <ul class="lista">
+      @for (l of r.conteudo; track l.id) {
+        @let s = situacao(l);
+        <li class="item" [attr.data-lancamento]="l.id">
+          <div class="item__topo">
+            <div class="item__titulo">
+              <a class="item__descricao" [routerLink]="['/financeiro/lancamentos', l.id]">{{ l.descricao }}</a>
+              <span class="chip chip--{{ s.classe }}"><span aria-hidden="true">{{ s.simbolo }}</span> {{ s.rotulo }}</span>
+            </div>
+            <p class="item__valor">{{ formatarMoeda(l.valor) }}</p>
+          </div>
+          <dl class="item__meta">
+            <div><dt>Categoria</dt><dd>{{ l.categoriaNome }}</dd></div>
+            @if (l.clienteNome) {
+              <div><dt>Cliente</dt><dd>{{ l.clienteNome }}</dd></div>
+            }
+            @if (l.agendamentoId) {
+              <div><dt>Agendamento</dt><dd>Nº {{ l.agendamentoId }}</dd></div>
+            }
+            <div><dt>Vencimento</dt><dd>{{ l.dataVencimento ? formatarData(l.dataVencimento) : '—' }}</dd></div>
+          </dl>
+
+          @if (pagandoId() === l.id) {
+            <app-pagamento-painel [lancamento]="l" (pago)="aoPagar()" (fechar)="fecharPagamento()" />
+          } @else {
+            <div class="item__acoes">
+              <a class="btn btn--secondary" [routerLink]="['/financeiro/lancamentos', l.id]" [attr.aria-label]="'Ver detalhes de ' + l.descricao">Detalhes</a>
+              <button class="btn btn--primary" type="button" [attr.aria-label]="textos.pagar + ': ' + l.descricao" (click)="abrirPagamento(l)">
+                {{ textos.pagar }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <nav class="paginacao" aria-label="Paginação">
+      <button class="btn btn--secondary" type="button" [disabled]="!temAnterior()" (click)="irParaPagina(pagina() - 1)">Anterior</button>
+      <p class="paginacao__info" aria-live="polite">Página {{ pagina() + 1 }} de {{ totalPaginas() }}</p>
+      <button class="btn btn--secondary" type="button" [disabled]="!temProxima()" (click)="irParaPagina(pagina() + 1)">Próxima</button>
+    </nav>
+  }
+}

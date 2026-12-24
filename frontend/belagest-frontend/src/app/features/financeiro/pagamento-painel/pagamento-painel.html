@@ -1,0 +1,46 @@
+<form
+  class="painel"
+  [formGroup]="form"
+  (submit)="$event.preventDefault(); confirmar()"
+  [attr.aria-label]="'Registrar pagamento de ' + lancamento().descricao"
+  novalidate
+>
+  <p class="painel__texto">
+    Pagamento integral de {{ formatarMoeda(lancamento().valor) }}. Pagamentos parciais são lançamentos separados.
+  </p>
+  <div class="painel__campos">
+    <div class="field">
+      <label class="form-label" [for]="'pag-data-' + lancamento().id">Data do pagamento *</label>
+      <input
+        [id]="'pag-data-' + lancamento().id"
+        class="form-control"
+        type="date"
+        [max]="hoje"
+        formControlName="dataPagamento"
+      />
+    </div>
+    <div class="field">
+      <label class="form-label" [for]="'pag-forma-' + lancamento().id">Forma de pagamento *</label>
+      <select [id]="'pag-forma-' + lancamento().id" class="form-control" formControlName="formaPagamento">
+        <option value="">Selecione</option>
+        @for (f of formas; track f.valor) {
+          <option [value]="f.valor">{{ f.rotulo }}</option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (erroForm(); as texto) {
+    <p class="form-error" role="alert">{{ texto }}</p>
+  }
+  @if (erroApi(); as texto) {
+    <p class="alert" role="alert">{{ texto }}</p>
+  }
+  <div class="actions">
+    <button class="btn btn--primary" type="submit" [disabled]="processando()">
+      {{ processando() ? 'Registrando…' : 'Confirmar pagamento' }}
+    </button>
+    <button class="btn btn--secondary" type="button" [disabled]="processando()" (click)="fechar.emit()">
+      Voltar
+    </button>
+  </div>
+</form>

@@ -1,0 +1,50 @@
+<a class="back" routerLink="/servicos">← Voltar para serviços</a>
+@if (success) {
+  <p class="success" role="status">{{ success }}</p>
+}
+@if (loading()) {
+  <p class="state" role="status">Carregando serviço…</p>
+} @else if (error(); as message) {
+  <div class="state state--error" role="alert">
+    <p>{{ message }}</p>
+    <button class="btn btn--secondary" type="button" (click)="load()">Tentar novamente</button>
+  </div>
+} @else if (servico(); as s) {
+  <header class="page-header">
+    <h2>{{ s.nome }}</h2>
+    <a class="btn btn--primary" [routerLink]="['/servicos', s.id, 'editar']">Editar</a>
+  </header>
+  <section class="card" aria-labelledby="dados-titulo">
+    <h3 id="dados-titulo" class="card__title">Informações</h3>
+    <dl class="details">
+      <div>
+        <dt>Código</dt>
+        <dd>{{ s.id }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd>{{ s.ativo ? 'Ativo' : 'Inativo' }}</dd>
+      </div>
+      <div class="details__wide">
+        <dt>Descrição</dt>
+        <dd class="notes">{{ s.descricao || 'Sem descrição' }}</dd>
+      </div>
+      <div>
+        <dt>Preço</dt>
+        <dd>{{ formatarPreco(s.preco) }}</dd>
+      </div>
+      <div>
+        <dt>Duração</dt>
+        <dd>{{ s.duracaoMinutos }} minutos</dd>
+      </div>
+      <div>
+        <dt>Cadastrado em</dt>
+        <dd>{{ s.dataCriacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+      <div>
+        <dt>Atualizado em</dt>
+        <dd>{{ s.dataAtualizacao | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      </div>
+    </dl>
+  </section>
+}
